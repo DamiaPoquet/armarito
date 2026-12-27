@@ -1,0 +1,123 @@
+{{define "brand"}}<a class="brand" href="{{path .BasePath "/"}}"><img src="{{.BasePath}}/static/art/mark.svg" width="36" height="40" alt="">Armarito</a>{{end}}
+{{define "more-links"}}
+  <a class="nav-link" href="{{.BasePath}}/meal-plan" {{if eq .Nav "mealplan"}}aria-current="page"{{end}}>{{template "icon" "plan"}}{{t .Lang "nav.mealplan"}}</a>
+  <a class="nav-link" href="{{.BasePath}}/calendar" {{if eq .Nav "calendar"}}aria-current="page"{{end}}>{{template "icon" "calendar"}}{{t .Lang "nav.calendar"}}</a>
+  <a class="nav-link" href="{{.BasePath}}/analytics" {{if eq .Nav "analytics"}}aria-current="page"{{end}}>{{template "icon" "chart"}}{{t .Lang "nav.analytics"}}</a>
+  <hr>
+  <a class="nav-link" href="{{.BasePath}}/catalog" {{if eq .Nav "catalog"}}aria-current="page"{{end}}>{{template "icon" "catalog"}}{{t .Lang "nav.catalog"}}</a>
+  <a class="nav-link" href="{{.BasePath}}/settings" {{if eq .Nav "settings"}}aria-current="page"{{end}}>{{template "icon" "settings"}}{{t .Lang "nav.settings"}}</a>
+{{end}}
+{{define "profile"}}
+  <button type="button" class="nav-link size-toggle" data-size-toggle aria-pressed="false">
+    <span aria-hidden="true">Aa</span>{{t .Lang "nav.large_text"}}{{template "icon" "check"}}
+  </button>
+  <div class="profile">
+    <a class="identity" href="{{.BasePath}}/settings">
+      <span class="avatar" aria-hidden="true">{{initial .User.DisplayName}}</span>
+      <span>{{.User.DisplayName}}<small class="sync" data-live="{{t .Lang "nav.connected"}}" data-retry="{{t .Lang "nav.reconnecting"}}">{{t .Lang "nav.connecting"}}</small></span>
+    </a>
+    {{if not .AuthDisabled}}<button type="button" class="icon-btn" data-action="logout" aria-label="{{t .Lang "nav.sign_out"}}" title="{{t .Lang "nav.sign_out"}}">{{template "icon" "logout"}}</button>{{end}}
+  </div>
+{{end}}
+{{define "api-link"}}<a class="nav-link api-link" href="{{.BasePath}}/api/v1/docs">{{template "icon" "code"}}{{t .Lang "nav.api_docs"}}{{template "icon" "external"}}</a>{{end}}
+{{define "layout"}}<!doctype html>
+<html lang="{{.Lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#fffefa">
+  <meta name="color-scheme" content="light dark">
+  <meta name="armarito-base" content="{{.BasePath}}">
+  <script>try{if(localStorage.getItem('armarito-type')==='large')document.documentElement.dataset.type='large';var s=localStorage.getItem('color-scheme');if(s==='dark'||s==='light')document.documentElement.dataset.scheme=s;if(localStorage.getItem('pantry-view')==='grid')document.documentElement.dataset.view='grid'}catch(e){}</script>
+  <title>{{.Title}} · Armarito</title>
+  <link rel="icon" type="image/svg+xml" href="{{.BasePath}}/static/art/mark.svg">
+  <link rel="apple-touch-icon" href="{{.BasePath}}/static/art/app-icon.png">
+  {{if not .IsIngress}}<link rel="manifest" href="{{.BasePath}}/static/manifest.webmanifest?v=4">{{end}}
+  <link rel="preload" href="{{.BasePath}}/static/fonts/dm-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{{.BasePath}}/static/fonts/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{{.BasePath}}/static/css/app.css?v=4">
+</head>
+<body class="{{if .ShopMode}}shop-mode{{end}}">
+{{template "icons"}}
+{{if .Standalone}}
+  <main class="auth-page">{{template "content" .}}</main>
+{{else}}
+  <a class="skip" href="#main">{{t .Lang "nav.skip"}}</a>
+  <div class="app-shell" {{with .ShoppingLists}}data-main-id="{{(index . 0).ID}}" data-main-list="{{(index . 0).Name}}"{{end}}>
+    <aside class="sidebar">
+      {{template "brand" .}}
+      <button type="button" class="search-launch" command="show-modal" commandfor="cmd-palette">
+        {{template "icon" "search"}}{{t .Lang "nav.search_short"}}<kbd>⌘ K</kbd>
+      </button>
+      <nav class="nav-list" aria-label="{{t .Lang "nav.primary"}}">
+        <a class="nav-link" href="{{path .BasePath "/"}}" {{if eq .Nav "stock"}}aria-current="page"{{end}}>{{template "icon" "pantry"}}{{t .Lang "nav.pantry"}}</a>
+        <a class="nav-link" href="{{.BasePath}}/shopping" {{if eq .Nav "shopping"}}aria-current="page"{{end}}>{{template "icon" "cart"}}<span>{{t .Lang "nav.shopping"}}</span><span class="nav-badge" data-outstanding="{{.ShoppingOpenCount}}" {{if not .ShoppingOpenCount}}hidden{{end}}>{{.ShoppingOpenCount}}</span></a>
+        <a class="nav-link" href="{{.BasePath}}/scan" {{if eq .Nav "scan"}}aria-current="page"{{end}}>{{template "icon" "scan"}}{{t .Lang "nav.scanner"}}</a>
+        <a class="nav-link" href="{{.BasePath}}/recipes" {{if eq .Nav "recipes"}}aria-current="page"{{end}}>{{template "icon" "recipes"}}{{t .Lang "nav.recipes"}}</a>
+        {{template "more-links" .}}
+      </nav>
+      <footer>{{template "profile" .}}</footer>
+    </aside>
+    <div class="main-col">
+      <main class="page-content" id="main" tabindex="-1">
+        {{template "content" .}}
+      </main>
+    </div>
+  </div>
+
+  <nav class="mobile-nav" aria-label="{{t .Lang "nav.mobile"}}">
+    <a href="{{path .BasePath "/"}}" {{if eq .Nav "stock"}}aria-current="page"{{end}}>{{template "icon" "pantry"}}{{t .Lang "nav.pantry"}}</a>
+    <a href="{{.BasePath}}/shopping" {{if eq .Nav "shopping"}}aria-current="page"{{end}}>{{template "icon" "cart"}}<span class="nav-dot" data-outstanding="{{.ShoppingOpenCount}}" {{if not .ShoppingOpenCount}}hidden{{end}}>{{.ShoppingOpenCount}}</span>{{t .Lang "nav.shop_short"}}</a>
+    <a class="mobile-scan" href="{{.BasePath}}/scan" {{if eq .Nav "scan"}}aria-current="page"{{end}}><span>{{template "icon" "scan"}}</span>{{t .Lang "nav.scan"}}</a>
+    <a href="{{.BasePath}}/recipes" {{if eq .Nav "recipes"}}aria-current="page"{{end}}>{{template "icon" "recipes"}}{{t .Lang "nav.recipes"}}</a>
+    <button type="button" command="show-modal" commandfor="more-nav" {{if or (eq .Nav "mealplan") (eq .Nav "calendar") (eq .Nav "analytics") (eq .Nav "catalog") (eq .Nav "settings")}}class="current"{{end}}>{{template "icon" "menu"}}{{t .Lang "nav.more"}}</button>
+  </nav>
+
+  <dialog id="more-nav" closedby="any" aria-labelledby="more-title">
+    <div class="dialog-head"><h1 id="more-title" tabindex="-1" autofocus>{{t .Lang "nav.more"}}</h1><button class="icon-btn" type="button" aria-label="{{t .Lang "common.close"}}" command="close" commandfor="more-nav">{{template "icon" "close"}}</button></div>
+    <nav class="nav-list" aria-label="{{t .Lang "nav.more"}}">
+      <button type="button" class="nav-link" command="show-modal" commandfor="cmd-palette">{{template "icon" "search"}}{{t .Lang "cmd.title"}}</button>
+      {{template "more-links" .}}
+    </nav>
+    {{template "profile" .}}
+  </dialog>
+
+  {{if gt (len .ShoppingLists) 1}}
+  <dialog id="choose-list" closedby="any" aria-labelledby="choose-title">
+    <div class="dialog-head">
+      <h1 id="choose-title" tabindex="-1" autofocus>{{t .Lang "shop.choose"}}</h1>
+      <button type="button" class="icon-btn" command="close" commandfor="choose-list" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button>
+    </div>
+    <div class="nav-list">
+      {{range .ShoppingLists}}
+      <button type="button" class="nav-link" data-destination="{{.ID}}">{{template "icon" "cart"}}<span>{{.Name}}</span>{{template "icon" "next"}}</button>
+      {{end}}
+    </div>
+  </dialog>
+  {{end}}
+
+  <dialog id="cmd-palette" closedby="any" aria-labelledby="cmd-title">
+    <div class="dialog-head">
+      <h1 id="cmd-title">{{t .Lang "cmd.title"}}</h1>
+      <button type="button" class="icon-btn" command="close" commandfor="cmd-palette" aria-label="{{t .Lang "cmd.close"}}">{{template "icon" "close"}}</button>
+    </div>
+    <label class="search-box">{{template "icon" "search"}}<input id="cmd-search-input" type="search" autofocus aria-label="{{t .Lang "cmd.title"}}" placeholder="{{t .Lang "cmd.placeholder"}}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"></label>
+    <div id="cmd-quick" class="nav-list">
+      <span class="cmd-section-label">{{t .Lang "cmd.quick_actions"}}</span>
+      <a class="nav-link" href="{{.BasePath}}/scan">{{template "icon" "scan"}}{{t .Lang "nav.scan_code"}}</a>
+      <a class="nav-link" href="{{.BasePath}}/shopping?mode=shop">{{template "icon" "cart"}}{{t .Lang "shop.enter_mode"}}</a>
+      <a class="nav-link" href="{{.BasePath}}/meal-plan">{{template "icon" "plan"}}{{t .Lang "nav.mealplan"}}</a>
+      <a class="nav-link" href="{{.BasePath}}/calendar">{{template "icon" "calendar"}}{{t .Lang "nav.calendar"}}</a>
+      <a class="nav-link" href="{{.BasePath}}/analytics">{{template "icon" "chart"}}{{t .Lang "nav.analytics"}}</a>
+      <a class="nav-link" href="{{.BasePath}}/catalog#new-product">{{template "icon" "plus"}}{{t .Lang "cat.new_product"}}</a>
+    </div>
+    <div id="cmd-search-results" aria-live="polite" hidden></div>
+    <div class="cmd-footer"><span>{{t .Lang "cmd.nav_hint"}}</span></div>
+  </dialog>
+{{end}}
+  <armarito-toast-host id="toast-host"></armarito-toast-host>
+  <script type="application/json" id="armarito-i18n">{{.ClientI18nJSON}}</script>
+  <script type="module" src="{{.BasePath}}/static/js/app.js?v=4"></script>
+  {{if .LoadOfflineShop}}<script type="module" src="{{.BasePath}}/static/js/offline-shop.js?v=4"></script>{{end}}
+</body>
+</html>{{end}}

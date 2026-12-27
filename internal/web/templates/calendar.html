@@ -1,0 +1,49 @@
+{{define "content"}}
+<header class="page-head">
+  <h1>{{.Title}}</h1>
+  <a class="btn btn-primary" href="{{.ICalPath}}">{{template "icon" "calendar"}}{{t .Lang "cal.download_sub"}}</a>
+</header>
+<div class="agenda-tabs" role="group" aria-label="{{.Title}}">
+  <button type="button" data-agenda="" aria-pressed="true"><span>{{t .Lang "cal.all"}}</span> <strong>{{len .Events}}</strong></button>
+  <button type="button" data-agenda="food" aria-pressed="false"><span>{{t .Lang "cal.dates"}}</span> <strong>{{.FoodCount}}</strong></button>
+  <button type="button" data-agenda="meal" aria-pressed="false"><span>{{t .Lang "cal.meals"}}</span> <strong>{{.MealCount}}</strong></button>
+</div>
+<section class="agenda" aria-label="{{t .Lang "cal.table_caption" (len .Events)}}">
+  {{range .DayGroups}}
+  <div class="agenda-day">
+    <div class="agenda-day-head {{if .IsPast}}is-past{{else if .IsToday}}is-today{{end}}">
+      <h2>{{.Heading}}</h2>
+      <span>{{.Sub}}</span>
+    </div>
+    {{range .Events}}
+    {{$art := eventArt .}}
+    <a class="event" href="{{path $.BasePath .Link}}" data-kind="{{if eq .Category "meal_plan"}}meal{{else}}food{{end}}">
+      {{if $art}}<i class="art {{$art}}" aria-hidden="true"></i>{{else}}<span class="event-note-icon" aria-hidden="true">{{template "icon" "plan"}}</span>{{end}}
+      <span class="event-main">
+        <strong>{{eventTitle $.Lang .}}</strong>
+        {{if .TimeInfo}}<span class="event-meta"><time datetime="{{.Date.String}}">{{.TimeInfo}}</time></span>{{end}}
+      </span>
+      <span class="event-label">
+        {{if eq .Category "stock_expiration"}}<span class="badge badge-expired">{{template "icon" "warning"}}{{t $.Lang "cal.cat_expiration"}}</span>
+        {{else if eq .Category "stock_due"}}<span class="badge badge-due_soon">{{template "icon" "clock"}}{{t $.Lang "cal.cat_best_before"}}</span>
+        {{else}}<span class="badge badge-muted">{{template "icon" "plan"}}{{t $.Lang "cal.cat_meal_plan"}}</span>{{end}}
+      </span>
+      {{template "icon" "next"}}
+    </a>
+    {{end}}
+  </div>
+  {{end}}
+  <p class="empty muted" id="agenda-empty" {{if .Events}}hidden{{end}} role="status">{{t .Lang "cal.empty"}}</p>
+</section>
+<details class="card">
+  <summary>{{t .Lang "cal.heading"}}</summary>
+  <p class="muted">{{t .Lang "cal.desc"}}</p>
+  <div class="sub-row">
+    <div class="field">
+      <label for="calendar-url">{{t .Lang "cal.sub_link"}}</label>
+      <input id="calendar-url" type="text" class="mono" readonly value="{{.ICalPath}}">
+    </div>
+    <button class="btn" type="button" id="calendar-copy">{{template "icon" "copy"}}{{t .Lang "cal.copy"}}</button>
+  </div>
+</details>
+{{end}}

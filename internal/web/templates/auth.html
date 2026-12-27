@@ -1,0 +1,33 @@
+{{define "content"}}
+{{template "brand" .}}
+<div class="card stack">
+  <i class="art basket" aria-hidden="true"></i>
+  <h1>{{if .IsSetup}}{{t .Lang "auth.welcome"}}{{else}}{{t .Lang "auth.signin_heading"}}{{end}}</h1>
+  {{if .IsSetup}}<p class="muted">{{t .Lang "auth.setup_desc"}}</p>{{end}}
+
+  <form class="stack" data-api-form="POST {{if .IsSetup}}/api/v1/auth/setup{{else}}/api/v1/auth/login{{end}}" data-redirect="/" data-success-msg="{{t .Lang "auth.signed_in_msg"}}">
+    <div class="field">
+      <label for="auth-user">{{t .Lang "auth.username"}}</label>
+      <input id="auth-user" name="username" required autocomplete="username" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" data-error="auth-user-err" autofocus>
+      <div id="auth-user-err" class="error-msg">{{t .Lang "auth.username_err"}}</div>
+    </div>
+    {{if .IsSetup}}
+    <div class="field">
+      <label for="auth-disp">{{t .Lang "auth.display_name"}}</label>
+      <input id="auth-disp" name="display_name" autocomplete="name" enterkeyhint="next" placeholder="{{t .Lang "auth.display_name_ph"}}">
+    </div>
+    {{end}}
+    <div class="field">
+      <label for="auth-pass">{{t .Lang "auth.password"}}</label>
+      {{if .IsSetup}}<span id="auth-pass-hint" class="hint">{{t .Lang "auth.password_hint_new"}}</span>{{end}}
+      <div class="password-wrap">
+        <input id="auth-pass" name="password" type="password" required minlength="6" autocomplete="{{if .IsSetup}}new-password{{else}}current-password{{end}}" enterkeyhint="done" {{if .IsSetup}}aria-describedby="auth-pass-hint"{{end}} data-error="auth-pass-err">
+        <button type="button" id="toggle-password" class="password-toggle" aria-pressed="false" aria-label="{{t .Lang "auth.show_password"}}" aria-describedby="toggle-pass-warn">{{t .Lang "auth.show"}}</button>
+      </div>
+      <div id="auth-pass-err" class="error-msg">{{t .Lang "auth.password_err"}}</div>
+      <span id="toggle-pass-warn" class="visually-hidden">{{t .Lang "auth.password_visible_warn"}}</span>
+    </div>
+    <button type="submit" class="btn btn-primary btn-lg">{{if .IsSetup}}{{t .Lang "auth.create_account_btn"}}{{else}}{{t .Lang "auth.signin_btn"}}{{end}}</button>
+  </form>
+</div>
+{{end}}

@@ -1,0 +1,183 @@
+{{define "content"}}
+<div class="row-between cook-nav">
+  {{if .Planned}}
+  <a href="{{.BasePath}}/meal-plan?from={{.PlanFrom}}" class="back">{{template "icon" "prev"}}{{t .Lang "nav.mealplan"}} · {{shortDate .Lang .Planned.Day}}</a>
+  {{else}}
+  <a href="{{.BasePath}}/recipes" class="back" data-recipe-back>{{template "icon" "prev"}}{{t .Lang "cook.back_to_recipes"}}</a>
+  {{end}}
+  <div class="row">
+    <button type="button" class="text-btn" command="show-modal" commandfor="dlg-plan-recipe">{{template "icon" "plan"}}{{t .Lang "cook.plan_meal"}}</button>
+    <button type="button" class="text-btn" command="show-modal" commandfor="dlg-edit-recipe">{{template "icon" "edit"}}{{t .Lang "common.edit"}}</button>
+  </div>
+</div>
+
+<div class="cook-intro">
+<header class="detail-heading">
+  <i class="art {{dishArt .Details.Recipe.Name}}" aria-hidden="true">{{if .Details.Recipe.PictureFileName}}<img alt="" src="{{.BasePath}}/api/v1/media/recipes/{{.Details.Recipe.PictureFileName}}">{{end}}</i>
+  <div class="stack">
+    <h1>{{.Details.Recipe.Name}}</h1>
+    <div class="detail-subtitle">
+      <span class="num">{{printf "%.0f" .Details.Fulfillment.CaloriesPerServing}} {{.EnergyUnit}}/{{t .Lang "recipes.per_serving"}}</span>
+      <span aria-hidden="true">·</span>
+      <span class="price">{{t .Lang "recipes.est"}} {{currencyPrefix .Lang .Currency}}<span id="recipe-cost" data-cost="{{.Details.Fulfillment.EstimatedCost}}" data-lang="{{.Lang}}">{{moneyNumber .Lang .Details.Fulfillment.EstimatedCostMicros}}</span>{{currencySuffix .Lang .Currency}}</span>
+      {{if .Past}}<span class="badge badge-overdue" id="cook-warning">{{template "icon" "warning"}}{{t .Lang "recipes.check"}} · {{.Past}}</span>{{end}}
+      <span class="badge badge-fresh" id="cook-ready" {{if or .Past (not .Details.Fulfillment.NeedFulfilled) (not .Details.Fulfillment.Ingredients)}}hidden{{end}}>{{t .Lang "cook.all_in_stock"}}</span>
+      <span class="badge badge-overdue" id="cook-missing" data-label="{{t .Lang "cook.missing_items"}}" {{if .Details.Fulfillment.NeedFulfilled}}hidden{{end}}>{{t .Lang "cook.missing_items" .Details.Fulfillment.MissingProductsCount}}</span>
+    </div>
+  </div>
+</header>
+
+<div class="cook-tools row-between">
+  <nav class="row" aria-label="{{.Details.Recipe.Name}}">
+    <a href="#ingredients">{{t .Lang "cook.ingredients"}}</a>
+    <a href="#directions">{{t .Lang "cook.prep_steps"}}</a>
+  </nav>
+  <button type="button" id="wake-lock-btn" class="btn btn-sm" aria-pressed="false">{{t .Lang "shop.keep_awake"}}</button>
+</div>
+</div>
+<section class="grid-2 cook-grid">
+  <div id="ingredients" tabindex="-1" class="cook-panel stack">
+    <div class="row-between">
+      <h2>{{t .Lang "cook.ingredients"}}</h2>
+      <div class="row">
+        <label for="cook-servings" class="muted">{{t .Lang "cook.servings_label"}}</label>
+        <armarito-qty-stepper step="1">
+          <template shadowrootmode="open">
+            <style>
+              :host { display: inline-flex; align-items: center; gap: .3rem; }
+              button { inline-size: 44px; block-size: 44px; border-radius: 9px; border: 1px solid var(--border-strong, #7d9083); background: var(--surface, #fff); color: var(--text, #1a2820); font-size: 1.15rem; font-weight: 700; cursor: pointer; transition: background-color .14s, border-color .14s, scale .12s; }
+              button:hover { background: var(--hover, #f2f5eb); border-color: var(--accent, #145b43); color: var(--accent, #145b43); }
+              button:active { scale: .96; }
+              ::slotted(input) { text-align: center; inline-size: 3.8rem !important; padding-inline: .35rem !important; }
+            </style>
+            <button type="button" id="dec" aria-label="{{t .Lang "cook.decrease_servings"}}">−</button>
+            <slot></slot>
+            <button type="button" id="inc" aria-label="{{t .Lang "cook.increase_servings"}}">+</button>
+          </template>
+          <input id="cook-servings" type="number" required step="0.5" min="0.5" inputmode="decimal" value="{{fmtNum .Details.Fulfillment.Servings}}" data-base="{{fmtNum .Details.Fulfillment.Servings}}">
+        </armarito-qty-stepper>
+      </div>
+    </div>
+
+    {{if .Details.Fulfillment.Ingredients}}
+    <div class="row-between cook-progress"><span>{{t .Lang "cook.progress"}} <strong id="ingredients-complete" aria-live="polite"></strong></span><span>{{t .Lang "cook.in_stock"}}</span></div>
+    {{end}}
+    <div class="stack ingredients">
+      {{range .Details.Fulfillment.Ingredients}}
+      <label class="ingredient" data-stock="{{.StockAmount}}" {{if .NotCheckStockFulfillment}}data-ignore{{end}} {{if .OnlyCheckSingleUnitInStock}}data-single{{end}}>
+        <span class="row">
+          <input type="checkbox">
+          <span><strong><span class="num" data-base-qty="{{.RequiredAmountStock}}">{{fmtNum .RequiredAmountStock}}</span> {{stockUnit $.Lang .StockUnit .RequiredAmountStock}}</strong> {{.ProductName}}
+            {{if or (eq .Freshness "overdue") (eq .Freshness "expired")}}<small class="over">{{t $.Lang "recipes.check"}}</small>{{else if eq .Freshness "due_soon"}}<small class="soon">{{t $.Lang "stock.stat_use_soon"}}</small>{{end}}
+          </span>
+        </span>
+        <span>
+          <span class="badge badge-fresh" {{if not .Fulfilled}}hidden{{end}}>{{fmtNum .StockAmount}} {{stockUnit $.Lang .StockUnit .StockAmount}}</span>
+          <span class="badge badge-overdue" {{if .Fulfilled}}hidden{{end}}>{{t $.Lang "cook.need"}} <span>{{fmtNum .MissingAmount}}</span> {{stockUnit $.Lang .StockUnit .MissingAmount}}</span>
+        </span>
+      </label>
+      {{else}}
+      <p class="muted">{{t .Lang "cook.no_ingredients"}}</p>
+      {{end}}
+    </div>
+
+    <details {{if not .Details.Fulfillment.Ingredients}}open{{end}}>
+      <summary>{{t .Lang "cook.add_ingredient"}}</summary>
+      <form class="stack" data-api-form="POST /api/v1/recipes/{{.Details.Recipe.ID}}/ingredients" data-success-msg="{{t .Lang "cook.ingredient_added"}}">
+        <div class="field">
+          <label for="ing-prod">{{t .Lang "common.product"}}</label>
+          <select id="ing-prod" name="product_id" data-type="int" required><option value="">{{t .Lang "cook.select_product"}}</option>{{range .Products}}<option value="{{.ID}}" data-unit="{{.QUIDStock}}">{{.Name}}</option>{{end}}</select>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="ing-amt">{{t .Lang "common.amount"}}</label><input id="ing-amt" name="amount" type="number" step="any" min="0.01" inputmode="decimal" placeholder="{{t .Lang "common.amount"}}" required></div>
+          <div class="field"><label for="ing-unit">{{t .Lang "cat.stock_unit"}}</label><select id="ing-unit" name="qu_id" data-type="int" required>{{range .Units}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></div>
+        </div>
+        <button type="submit" class="btn btn-sm btn-primary">{{t .Lang "cook.add_ingredient_btn"}}</button>
+      </form>
+    </details>
+  </div>
+
+  <div id="directions" tabindex="-1" class="cook-panel stack">
+    <div class="row-between"><h2>{{t .Lang "cook.prep_steps"}}</h2>
+      <button type="button" class="text-btn" id="reset-steps" hidden>{{t .Lang "cook.reset"}}</button>
+    </div>
+    {{$steps := recipeSteps .Details.Recipe.Description}}
+    {{if $steps}}
+    <ol class="step-list">
+      {{range $i, $step := $steps}}<li><button type="button" aria-pressed="false" class="cook-step"><span class="step-marker" aria-hidden="true">{{template "icon" "check"}}</span><span>{{$step}}</span></button></li>{{end}}
+    </ol>
+    {{else}}
+    <p class="muted">{{t .Lang "cook.no_prep_notes"}}</p>
+    {{end}}
+    {{if .Details.Nestings}}
+    <div class="stack sub-recipes">
+      <h3>{{t .Lang "cook.sub_recipes"}}</h3>
+      <div class="row">
+        {{range .Details.Nestings}}
+        <a class="sub-recipe-link" href="{{$.BasePath}}/recipes/{{.IncludesRecipeID}}/cook">
+          <span>{{.IncludesName}} (<span class="num" data-base-servings="{{.Servings}}">{{fmtNum .Servings}}</span> {{t $.Lang "cook.serv_abbrev"}})</span>
+          {{template "icon" "next"}}
+        </a>
+        {{end}}
+      </div>
+    </div>
+    {{end}}
+  </div>
+</section>
+
+<div class="row cook-actions">
+  {{if and .Planned .Planned.Done}}
+  <span class="badge badge-fresh">{{template "icon" "check"}}{{t .Lang "meal.recorded"}}</span>
+  <a class="btn" href="{{.BasePath}}/recipes/{{.Details.Recipe.ID}}/cook">{{t .Lang "meal.another"}}</a>
+  {{else}}
+  <button type="button" class="btn" {{if .Details.Fulfillment.NeedFulfilled}}hidden{{end}} data-action="recipe-add-missing" data-recipe-id="{{.Details.Recipe.ID}}">{{template "icon" "cart"}}{{t .Lang "cook.missing_to_shop"}}</button>
+  <button type="button" class="btn btn-primary btn-lg" data-action="cook-recipe" {{if .Planned}}data-entry-id="{{.Planned.ID}}" data-from="{{.PlanFrom}}"{{end}} {{if or (not .Details.Fulfillment.Ingredients) (not .Details.Fulfillment.NeedFulfilled)}}disabled{{end}} data-recipe-id="{{.Details.Recipe.ID}}">{{template "icon" "check"}}{{if .Planned}}{{t .Lang "meal.finish_planned"}}{{else}}{{t .Lang "cook.finish_consume"}}{{end}}</button>
+  {{end}}
+</div>
+
+<dialog id="dlg-edit-recipe" closedby="any" aria-labelledby="dlg-er-title">
+  <div class="dialog-head"><h1 id="dlg-er-title" tabindex="-1" autofocus>{{t .Lang "cook.edit_recipe"}}</h1><button type="button" class="icon-btn" command="close" commandfor="dlg-edit-recipe" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <form class="stack" data-api-form="PATCH /api/v1/recipes/{{.Details.Recipe.ID}}" data-success-msg="{{t .Lang "js.saved"}}">
+    <div class="field"><label for="er-name">{{t .Lang "recipes.name_label"}}</label><input id="er-name" name="name" value="{{.Details.Recipe.Name}}" required></div>
+    <div class="field"><label for="er-serv">{{t .Lang "recipes.base_servings"}}</label><input id="er-serv" name="base_servings" type="number" step="0.5" min="0.5" inputmode="decimal" value="{{fmtNum .Details.Recipe.BaseServings}}" required></div>
+    <div class="field"><label for="er-desc">{{t .Lang "recipes.instructions"}}</label><textarea id="er-desc" name="description">{{.Details.Recipe.Description}}</textarea></div>
+    {{if .Details.Ingredients}}
+    <details>
+      <summary>{{t .Lang "cook.ingredients"}} ({{len .Details.Ingredients}})</summary>
+      <div class="stack" style="gap:0;">
+        {{range .Details.Ingredients}}
+        <div class="edit-ing-row">
+          <span><strong>{{fmtNum .Amount}} {{.UnitName}}</strong> {{.ProductName}}</span>
+          <button type="button" class="icon-btn icon-btn-danger" data-action="delete-ingredient" data-recipe-id="{{$.Details.Recipe.ID}}" data-ingredient-id="{{.ID}}" data-confirm="{{t $.Lang "cook.remove_ing_confirm"}}" aria-label="{{t $.Lang "cook.remove_ingredient" .ProductName}}">{{template "icon" "trash"}}</button>
+        </div>
+        {{end}}
+      </div>
+    </details>
+    {{end}}
+    <div class="row-between">
+      <button type="button" class="btn btn-danger" data-action="delete-recipe" data-recipe-id="{{.Details.Recipe.ID}}" data-confirm="{{t .Lang "cook.delete_confirm"}}">{{template "icon" "trash"}}{{t .Lang "cook.delete_recipe"}}</button>
+      <div class="row">
+        <button type="button" class="btn" command="close" commandfor="dlg-edit-recipe">{{t .Lang "common.cancel"}}</button>
+        <button type="submit" class="btn btn-primary">{{t .Lang "common.save"}}</button>
+      </div>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-plan-recipe" closedby="any" aria-labelledby="dlg-pr-title">
+  <div class="dialog-head"><h1 id="dlg-pr-title" tabindex="-1" autofocus>{{t .Lang "meal.dlg_title"}}</h1><button type="button" class="icon-btn" command="close" commandfor="dlg-plan-recipe" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <form class="stack" data-api-form="POST /api/v1/meal-plan/entries" data-redirect="/meal-plan" data-success-msg="{{t .Lang "meal.dlg_success"}}">
+    <input type="hidden" name="entry_type" value="recipe">
+    <input type="hidden" name="recipe_id" data-type="int" value="{{.Details.Recipe.ID}}">
+    <div class="grid-2">
+      <div class="field"><label for="pr-day">{{t .Lang "meal.day_label"}}</label><input id="pr-day" name="day" type="date" value="{{today.String}}" required></div>
+      <div class="field"><label for="pr-sec">{{t .Lang "meal.section_label"}}</label><select id="pr-sec" name="section_id" data-type="int">{{range .Sections}}<option value="{{.ID}}">{{mealSection $.Lang .Name}}</option>{{end}}</select></div>
+    </div>
+    <div class="field"><label for="pr-serv">{{t .Lang "meal.servings_label"}}</label><input id="pr-serv" name="recipe_servings" type="number" step="0.5" min="0.5" inputmode="decimal" value="{{fmtNum .Details.Fulfillment.Servings}}" required></div>
+    <div class="row form-actions">
+      <button type="button" class="btn" command="close" commandfor="dlg-plan-recipe">{{t .Lang "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{t .Lang "meal.schedule_submit"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}

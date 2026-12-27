@@ -1,0 +1,489 @@
+{{define "content"}}
+<header class="page-head analytics-head">
+  <div>
+    <h1>{{.Title}}</h1>
+    <p class="an-range">{{.View.RangeLabel}}</p>
+  </div>
+  <nav class="filter-tabs analytics-periods" aria-label="{{t .Lang "an.period_aria"}}">
+    {{range .View.PeriodTabs}}
+    <a href="{{$.BasePath}}/analytics?period={{.Key}}" {{if .Active}}aria-current="page"{{end}}>{{.Label}}</a>
+    {{end}}
+  </nav>
+</header>
+
+<section class="analytics-kpis" aria-label="{{.Title}}">
+  <article class="card an-kpi">
+    <span class="stat-label">{{t .Lang "an.kpi_spend"}}</span>
+    <strong class="an-kpi-value price">{{fmtMoney .Lang .Currency .Stats.Summary.TotalSpendMicros}}</strong>
+    <span class="an-kpi-meta">
+      <span class="price">{{.View.AvgWeeklyText}}</span>
+      <span>· {{.View.PurchasesText}}</span>
+    </span>
+    {{if .View.SpendDelta.Show}}
+    <span class="an-delta {{.View.SpendDelta.ToneClass}}">
+      {{if .View.SpendDelta.Icon}}{{template "icon" .View.SpendDelta.Icon}}{{end}}
+      <span>{{.View.SpendDelta.Text}}</span>
+    </span>
+    {{end}}
+    {{if .View.UnpricedBuyText}}<small class="muted">{{.View.UnpricedBuyText}}</small>{{end}}
+  </article>
+
+  <article class="card an-kpi {{if gt .Stats.Summary.WasteCount 0}}an-kpi-warn{{else}}an-kpi-good{{end}}">
+    <span class="stat-label">{{t .Lang "an.kpi_waste"}}</span>
+    <strong class="an-kpi-value price {{if gt .Stats.Summary.WasteCount 0}}over{{else}}fresh{{end}}">{{fmtMoney .Lang .Currency .Stats.Summary.WasteValueMicros}}</strong>
+    <span class="an-kpi-meta">
+      {{if gt .Stats.Summary.WasteCount 0}}
+        <span>{{.View.WasteRateText}}</span>
+        <span>· {{.View.SpoiledText}}</span>
+      {{else}}
+        <span class="fresh">{{t .Lang "an.no_waste_short"}}</span>
+      {{end}}
+    </span>
+    {{if .View.WasteDelta.Show}}
+    <span class="an-delta {{.View.WasteDelta.ToneClass}}">
+      {{if .View.WasteDelta.Icon}}{{template "icon" .View.WasteDelta.Icon}}{{end}}
+      <span>{{.View.WasteDelta.Text}}</span>
+    </span>
+    {{end}}
+  </article>
+
+  <article class="card an-kpi">
+    <span class="stat-label">{{t .Lang "an.kpi_pantry_value"}}</span>
+    <strong class="an-kpi-value price">{{fmtMoney .Lang .Currency .Stats.Summary.PantryValueMicros}}</strong>
+    <span class="an-kpi-meta">{{.View.ItemsLotsText}}</span>
+    <a class="an-kpi-link" href="{{path .BasePath "/"}}">{{t .Lang "an.view_pantry"}}{{template "icon" "arrow"}}</a>
+  </article>
+
+  <article class="card an-kpi {{if gt .Stats.Summary.AtRiskLotCount 0}}an-kpi-soon{{else}}an-kpi-good{{end}}">
+    <span class="stat-label">{{t .Lang "an.kpi_at_risk"}}</span>
+    <strong class="an-kpi-value price {{if gt .Stats.Summary.AtRiskLotCount 0}}soon{{else}}fresh{{end}}">{{fmtMoney .Lang .Currency .Stats.Summary.AtRiskValueMicros}}</strong>
+    <span class="an-kpi-meta">
+      {{if gt .Stats.Summary.AtRiskLotCount 0}}{{.View.AtRiskSplitText}}{{else}}{{t .Lang "an.all_fresh"}}{{end}}
+    </span>
+    {{if gt .Stats.Summary.AtRiskLotCount 0}}
+    <a class="an-kpi-link" href="{{path .BasePath "/"}}?status=soon">{{t .Lang "an.review_expiring"}}{{template "icon" "arrow"}}</a>
+    {{end}}
+  </article>
+</section>
+
+{{if .View.ShowActivityStrip}}
+<dl class="analytics-pulse" aria-label="{{t .Lang "an.activity_aria"}}">
+  {{if gt .Stats.Summary.RecipesCookedCount 0}}
+  <div class="an-pulse-item">
+    <dt>{{t .Lang "an.recipes_cooked"}}</dt>
+    <dd class="num">{{.Stats.Summary.RecipesCookedCount}}</dd>
+  </div>
+  {{end}}
+  {{if gt .Stats.Summary.MealsCompletedCount 0}}
+  <div class="an-pulse-item">
+    <dt>{{t .Lang "an.meals_completed"}}</dt>
+    <dd class="num">{{.Stats.Summary.MealsCompletedCount}}</dd>
+  </div>
+  {{end}}
+  {{if gt .Stats.Summary.SelfProducedCount 0}}
+  <div class="an-pulse-item">
+    <dt>{{t .Lang "an.homemade_batches"}}</dt>
+    <dd class="num">{{.Stats.Summary.SelfProducedCount}}</dd>
+  </div>
+  {{end}}
+  {{if .View.CaloriesUsedText}}
+  <div class="an-pulse-item">
+    <dt>{{t .Lang "an.calories_used"}}</dt>
+    <dd class="num">{{.View.CaloriesUsedText}}</dd>
+  </div>
+  {{end}}
+  {{if .View.CaloriesWasteText}}
+  <div class="an-pulse-item">
+    <dt>{{t .Lang "an.calories_wasted"}}</dt>
+    <dd class="num over">{{.View.CaloriesWasteText}}</dd>
+  </div>
+  {{end}}
+</dl>
+{{end}}
+
+<section class="card stack an-timeline-card">
+  <div class="row-between">
+    <div>
+      <h2>{{t .Lang "an.timeline_heading"}}</h2>
+      <p class="muted">{{.View.Chart.DescText}}</p>
+    </div>
+    {{if .View.Chart.HasData}}
+    <div class="an-legend" aria-hidden="true">
+      <span class="an-legend-item"><i class="an-swatch an-swatch-spend"></i>{{t .Lang "an.legend_spend"}}</span>
+      <span class="an-legend-item"><i class="an-swatch an-swatch-waste"></i>{{t .Lang "an.legend_waste"}}</span>
+    </div>
+    {{end}}
+  </div>
+
+  {{if .View.Chart.HasData}}
+  <figure class="an-chart-figure">
+    <svg class="an-chart" role="img" aria-labelledby="an-chart-title an-chart-desc" viewBox="0 0 {{.View.Chart.ViewWidth}} {{.View.Chart.ViewHeight}}">
+      <title id="an-chart-title">{{.View.Chart.AriaLabel}}</title>
+      <desc id="an-chart-desc">{{.View.Chart.DescText}}</desc>
+      <defs>
+        <pattern id="waste-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="6" height="6" class="an-hatch-bg"></rect>
+          <line x1="0" y1="0" x2="0" y2="6" class="an-hatch-line" stroke-width="2.4"></line>
+        </pattern>
+      </defs>
+      {{range .View.Chart.Ticks}}
+      <line class="an-grid-line" x1="{{$.View.Chart.LeftX}}" y1="{{.Y}}" x2="{{$.View.Chart.RightX}}" y2="{{.Y}}"></line>
+      <text class="an-axis-label" x="{{$.View.Chart.LeftX}}" dx="-10" y="{{.Y}}" dy="4" text-anchor="end">{{.Label}}</text>
+      {{end}}
+      {{range .View.Chart.Groups}}
+      <g class="an-bar-group">
+        <title>{{.Tooltip}}</title>
+        <rect class="an-bar-slot" x="{{.SlotX}}" y="12" width="{{.SlotW}}" height="164" rx="6"></rect>
+        {{if .HasSpend}}
+        <rect class="an-bar-spend" x="{{.SpendX}}" y="{{.SpendY}}" width="{{.SpendW}}" height="{{.SpendH}}" rx="3"></rect>
+        {{end}}
+        {{if .HasWaste}}
+        <rect class="an-bar-waste" x="{{.WasteX}}" y="{{.WasteY}}" width="{{.WasteW}}" height="{{.WasteH}}" rx="3"></rect>
+        {{end}}
+        {{if .ShowLabel}}
+        <text class="an-axis-label an-axis-x" x="{{.LabelX}}" y="{{$.View.Chart.LabelY}}" text-anchor="middle">{{.Label}}</text>
+        {{end}}
+      </g>
+      {{end}}
+    </svg>
+    <figcaption class="visually-hidden">{{.View.Chart.AriaLabel}}. {{.View.Chart.DescText}}</figcaption>
+  </figure>
+
+  <details class="an-disclosure">
+    <summary>{{t .Lang "an.view_table"}}</summary>
+    <div tabindex="0" role="region" aria-labelledby="an-timeline-cap" class="table-wrapper">
+      <table class="an-table">
+        <caption id="an-timeline-cap" class="visually-hidden">{{t .Lang "an.timeline_heading"}}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{t .Lang "an.col_period"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_spent"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_consumed"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_wasted"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_purchases"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .View.Chart.Groups}}
+          <tr>
+            <th scope="row">{{.FullLabel}}</th>
+            <td class="num-col price" data-label="{{t $.Lang "an.col_spent"}}">{{.SpendText}}</td>
+            <td class="num-col price" data-label="{{t $.Lang "an.col_consumed"}}">{{.ConsumedText}}</td>
+            <td class="num-col price" data-label="{{t $.Lang "an.col_wasted"}}">{{.WasteText}}</td>
+            <td class="num-col num" data-label="{{t $.Lang "an.col_purchases"}}">{{.PurchaseCount}}</td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+  </details>
+  {{else}}
+  <p class="muted">{{t .Lang "an.chart_empty"}}</p>
+  {{end}}
+</section>
+
+<section class="grid-2 an-split">
+  <div class="card stack">
+    <h2>{{t .Lang "an.by_group_heading"}}</h2>
+    {{if .View.CategoryBars}}
+    <ol class="an-bars" role="list">
+      {{range .View.CategoryBars}}
+      <li class="an-bar-row">
+        <div class="an-bar-head">
+          <strong>{{.Name}}</strong>
+          <span class="an-bar-vals">
+            <strong class="price">{{.AmountText}}</strong>
+            <small class="num">{{.ShareText}}</small>
+          </span>
+        </div>
+        <div class="an-bar-track" aria-hidden="true"><span class="an-bar-fill" style="{{.WidthStyle}}"></span></div>
+        <div class="an-bar-foot">
+          <small>{{.MetaText}}</small>
+          {{if .WasteText}}<small class="over">{{.WasteText}}</small>{{end}}
+        </div>
+      </li>
+      {{end}}
+    </ol>
+    {{else}}
+    <p class="muted">{{t .Lang "an.no_spend_data"}}</p>
+    {{end}}
+  </div>
+
+  <div class="card stack">
+    <h2>{{t .Lang "an.freshness_heading"}}</h2>
+    {{if .View.Freshness.HasLots}}
+    <div class="an-freshness">
+      <div class="an-ring" style="{{.View.Freshness.RingStyle}}" aria-hidden="true">
+        <span class="an-ring-hole">
+          <strong class="num">{{.View.Freshness.TotalLots}}</strong>
+        </span>
+      </div>
+      <ul class="an-fresh-list" role="list">
+        {{range .View.Freshness.Items}}
+        <li class="an-fresh-row">
+          <span class="an-fresh-label {{.ToneClass}}">{{template "icon" .Icon}}<span>{{.Label}}</span></span>
+          <span class="an-fresh-counts num">{{.LotText}} · {{.ShareText}}</span>
+          <strong class="price">{{.ValueText}}</strong>
+        </li>
+        {{end}}
+      </ul>
+    </div>
+    {{if .View.Locations}}
+    <div class="an-subblock">
+      <h3 id="an-loc-cap">{{t .Lang "an.by_location_heading"}}</h3>
+      <div tabindex="0" role="region" aria-labelledby="an-loc-cap" class="table-wrapper">
+        <table class="an-table an-table-compact">
+          <caption class="visually-hidden">{{t .Lang "an.by_location_heading"}}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{{t .Lang "an.col_location"}}</th>
+              <th scope="col" class="num-col">{{t .Lang "an.col_on_hand"}}</th>
+              <th scope="col" class="num-col">{{t .Lang "an.col_at_risk"}}</th>
+              <th scope="col" class="num-col">{{t .Lang "an.col_wasted"}}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {{range .View.Locations}}
+            <tr>
+              <th scope="row">
+                <span class="an-loc-cell">{{template "icon" .Icon}}<span>{{.LocationName}}</span></span>
+              </th>
+              <td class="num-col" data-label="{{t $.Lang "an.col_on_hand"}}">
+                <span class="an-cell-val"><strong class="price">{{.OnHandText}}</strong><small class="an-cell-sub">{{.OnHandLots}}</small></span>
+              </td>
+              <td class="num-col {{if gt .AtRiskLots 0}}soon{{else}}muted{{end}}" data-label="{{t $.Lang "an.col_at_risk"}}">
+                <span class="price">{{.AtRiskText}}</span>
+              </td>
+              <td class="num-col {{if gt .WasteCount 0}}over{{else}}muted{{end}}" data-label="{{t $.Lang "an.col_wasted"}}">
+                <span class="price">{{.WasteText}}</span>
+              </td>
+            </tr>
+            {{end}}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {{end}}
+    {{else}}
+    <div class="empty">
+      <p class="muted">{{t .Lang "an.no_pantry_lots"}}</p>
+      <a class="btn btn-sm btn-primary" href="{{path .BasePath "/"}}">{{t .Lang "an.empty_cta"}}</a>
+    </div>
+    {{end}}
+  </div>
+</section>
+
+<section class="grid-2 an-split an-expenses-grid">
+  <div class="card stack">
+    <h2 id="an-exp-cap">{{t .Lang "an.top_expenses_heading"}}</h2>
+    {{if .View.TopExpenses}}
+    <div tabindex="0" role="region" aria-labelledby="an-exp-cap" class="table-wrapper">
+      <table class="an-table">
+        <caption class="visually-hidden">{{t .Lang "an.top_expenses_heading"}}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{t .Lang "common.product"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_qty_bought"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_avg_price"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_spent"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .View.TopExpenses}}
+          <tr>
+            <th scope="row">
+              <a class="an-item-link" href="{{$.BasePath}}/products/{{.ProductID}}">
+                <i class="art {{foodArt .ProductName}}" aria-hidden="true">{{if .PictureFileName}}<img alt="" loading="lazy" src="{{$.BasePath}}/api/v1/media/products/{{.PictureFileName}}">{{end}}</i>
+                <span>
+                  <strong>{{.ProductName}}</strong>
+                  {{if .GroupName}}<small>{{.GroupName}}</small>{{end}}
+                </span>
+              </a>
+            </th>
+            <td class="num-col num" data-label="{{t $.Lang "an.col_qty_bought"}}">{{.QtyText}}</td>
+            <td class="num-col" data-label="{{t $.Lang "an.col_avg_price"}}">
+              <span class="an-cell-val"><span class="price">{{.AvgCost.Price}}</span>{{if .AvgCost.Per}}<small class="an-cell-sub">/ {{.AvgCost.Per}}</small>{{end}}</span>
+            </td>
+            <td class="num-col" data-label="{{t $.Lang "an.col_spent"}}">
+              <span class="an-cell-val"><strong class="price">{{.SpendText}}</strong><small class="an-cell-sub num">{{.ShareText}}</small></span>
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    <p class="muted">{{t .Lang "an.no_spend_data"}}</p>
+    {{end}}
+  </div>
+
+  <div class="card stack">
+    <h2>{{t .Lang "an.by_store_heading"}}</h2>
+    {{if .View.StoreBars}}
+    <ol class="an-bars" role="list">
+      {{range .View.StoreBars}}
+      <li class="an-bar-row">
+        <div class="an-bar-head">
+          <strong>{{.Name}}</strong>
+          <span class="an-bar-vals">
+            <strong class="price">{{.AmountText}}</strong>
+            <small class="num">{{.ShareText}}</small>
+          </span>
+        </div>
+        <div class="an-bar-track" aria-hidden="true"><span class="an-bar-fill an-bar-fill-store" style="{{.WidthStyle}}"></span></div>
+        <div class="an-bar-foot"><small>{{.MetaText}}</small></div>
+      </li>
+      {{end}}
+    </ol>
+    {{if .View.OnlyUnsetStore}}<p class="hint">{{t .Lang "an.store_hint"}}</p>{{end}}
+    {{else}}
+    <p class="muted">{{t .Lang "an.no_spend_data"}}</p>
+    {{end}}
+  </div>
+</section>
+
+<section class="grid-2 an-split">
+  <div class="card stack">
+    <h2 id="an-waste-cap">{{t .Lang "an.top_wasted_heading"}}</h2>
+    {{if .View.TopWasted}}
+    <div tabindex="0" role="region" aria-labelledby="an-waste-cap" class="table-wrapper">
+      <table class="an-table">
+        <caption class="visually-hidden">{{t .Lang "an.top_wasted_heading"}}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{t .Lang "common.product"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_qty_wasted"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_waste_rate"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_waste_val"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .View.TopWasted}}
+          <tr>
+            <th scope="row">
+              <a class="an-item-link" href="{{$.BasePath}}/products/{{.ProductID}}">
+                <i class="art {{foodArt .ProductName}}" aria-hidden="true">{{if .PictureFileName}}<img alt="" loading="lazy" src="{{$.BasePath}}/api/v1/media/products/{{.PictureFileName}}">{{end}}</i>
+                <span>
+                  <strong>{{.ProductName}}</strong>
+                  {{if .GroupName}}<small>{{.GroupName}}</small>{{end}}
+                </span>
+              </a>
+            </th>
+            <td class="num-col num" data-label="{{t $.Lang "an.col_qty_wasted"}}">{{.WastedQtyText}}</td>
+            <td class="num-col" data-label="{{t $.Lang "an.col_waste_rate"}}">
+              <span class="badge badge-expired">{{template "icon" "warning"}}<span class="num">{{.SpoilRateText}}</span></span>
+            </td>
+            <td class="num-col" data-label="{{t $.Lang "an.col_waste_val"}}"><strong class="price over">{{.WasteValText}}</strong></td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    <p class="muted">{{t .Lang "an.waste_empty"}}</p>
+    {{end}}
+  </div>
+
+  <div class="card stack">
+    <h2 id="an-price-cap">{{t .Lang "an.price_trends_heading"}}</h2>
+    {{if .View.PriceTrends}}
+    <div tabindex="0" role="region" aria-labelledby="an-price-cap" class="table-wrapper">
+      <table class="an-table">
+        <caption class="visually-hidden">{{t .Lang "an.price_trends_heading"}}</caption>
+        <thead>
+          <tr>
+            <th scope="col">{{t .Lang "common.product"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_previous"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_latest"}}</th>
+            <th scope="col" class="num-col">{{t .Lang "an.col_change"}}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {{range .View.PriceTrends}}
+          <tr>
+            <th scope="row">
+              <a class="an-item-link" href="{{$.BasePath}}/products/{{.ProductID}}">
+                <i class="art {{foodArt .ProductName}}" aria-hidden="true">{{if .PictureFileName}}<img alt="" loading="lazy" src="{{$.BasePath}}/api/v1/media/products/{{.PictureFileName}}">{{end}}</i>
+                <span><strong>{{.ProductName}}</strong></span>
+              </a>
+            </th>
+            <td class="num-col" data-label="{{t $.Lang "an.col_previous"}}">
+              <span class="an-cell-val"><span class="price">{{.FirstCost.Price}}</span><small class="an-cell-sub">{{.FirstDateText}}</small></span>
+            </td>
+            <td class="num-col" data-label="{{t $.Lang "an.col_latest"}}">
+              <span class="an-cell-val"><strong class="price">{{.LatestCost.Price}}</strong><small class="an-cell-sub">{{if .LatestCost.Per}}/ {{.LatestCost.Per}} · {{end}}{{.LatestDateText}}</small></span>
+            </td>
+            <td class="num-col" data-label="{{t $.Lang "an.col_change"}}">
+              {{if .IsUp}}
+              <span class="badge badge-expired">{{template "icon" "trend-up"}}<span class="num">{{.ChangeText}}</span></span>
+              {{else if .IsDown}}
+              <span class="badge badge-fresh">{{template "icon" "trend-down"}}<span class="num">{{.ChangeText}}</span></span>
+              {{else}}
+              <span class="badge badge-muted num">{{.ChangeText}}</span>
+              {{end}}
+            </td>
+          </tr>
+          {{end}}
+        </tbody>
+      </table>
+    </div>
+    {{else}}
+    <p class="muted">{{t .Lang "an.price_trends_empty"}}</p>
+    {{end}}
+  </div>
+</section>
+
+<section class="grid-2 an-split">
+  <div class="card stack">
+    <h2>{{t .Lang "an.most_used_heading"}}</h2>
+    {{if .View.MostUsed}}
+    <ol class="an-ranked" role="list">
+      {{range .View.MostUsed}}
+      <li>
+        <a class="an-ranked-row" href="{{$.BasePath}}/products/{{.ProductID}}">
+          <i class="art {{foodArt .ProductName}}" aria-hidden="true">{{if .PictureFileName}}<img alt="" loading="lazy" src="{{$.BasePath}}/api/v1/media/products/{{.PictureFileName}}">{{end}}</i>
+          <span class="an-ranked-main">
+            <strong>{{.ProductName}}</strong>
+            <small>{{.UsesText}}{{if .CaloriesText}} · {{.CaloriesText}}{{end}}</small>
+          </span>
+          <span class="an-ranked-right">
+            <strong class="num">{{.QtyText}}</strong>
+            {{if .HasValue}}<small class="price">{{.ValueText}}</small>{{end}}
+          </span>
+        </a>
+      </li>
+      {{end}}
+    </ol>
+    {{else}}
+    <p class="muted">{{t .Lang "an.most_used_empty"}}</p>
+    {{end}}
+  </div>
+
+  <div class="card stack">
+    <h2>{{t .Lang "an.top_recipes_heading"}}</h2>
+    {{if .View.TopRecipes}}
+    <ol class="an-ranked" role="list">
+      {{range .View.TopRecipes}}
+      <li>
+        <a class="an-ranked-row" href="{{$.BasePath}}/recipes/{{.RecipeID}}/cook">
+          <i class="art {{dishArt .RecipeName}}" aria-hidden="true">{{if .PictureFileName}}<img alt="" loading="lazy" src="{{$.BasePath}}/api/v1/media/recipes/{{.PictureFileName}}">{{end}}</i>
+          <span class="an-ranked-main">
+            <strong>{{.RecipeName}}</strong>
+            <small>{{.CookText}}</small>
+          </span>
+          {{if .HasCost}}
+          <span class="an-ranked-right">
+            <strong class="price">{{.TotalCostText}}</strong>
+            <small class="price">{{.AvgCostText}}</small>
+          </span>
+          {{end}}
+        </a>
+      </li>
+      {{end}}
+    </ol>
+    {{else}}
+    <p class="muted">{{t .Lang "an.top_recipes_empty"}}</p>
+    {{end}}
+  </div>
+</section>
+{{end}}

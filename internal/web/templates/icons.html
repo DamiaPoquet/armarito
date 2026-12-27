@@ -1,0 +1,48 @@
+{{define "icon"}}<svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="#i-{{.}}"></use></svg>{{end}}
+{{define "icons"}}
+<svg class="symbols" aria-hidden="true" width="0" height="0" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <g id="i-pantry"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 11h18M9 11v10m6-10v10M7 7h3m4 0h3"/></g>
+  <g id="i-fridge"><rect x="5" y="2" width="14" height="19" rx="2"/><path d="M5 9h14M8 5v1m0 6v3M7 21v1m10-1v1"/></g>
+  <path id="i-snow" d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7M9 4l3 3 3-3M9 20l3-3 3 3M4 10.5l4-1-1-4m10 13-1-4 4-1M4 13.5l4 1-1 4M17 5.5l-1 4 4 1"/>
+  <g id="i-pin"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></g>
+  <g id="i-search"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></g>
+  <g id="i-cart"><path d="M2 3h3l3 13h11l2.5-9H6"/><circle cx="9.5" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></g>
+  <path id="i-recipes" d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20M8 6h8m-8 4h5"/>
+  <path id="i-plan" d="M3 3v5a3 3 0 0 0 6 0V3M6 3v18m13 0V3c-3 1.5-5 5.5-5 10h5"/>
+  <g id="i-calendar"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M7 3v4m10-4v4M7.5 14h.1m4.4 0h.1m4.4 0h.1m-9.1 3.5h.1m4.4 0h.1"/></g>
+  <path id="i-scan" d="M3 7V4a1 1 0 0 1 1-1h3m10 0h3a1 1 0 0 1 1 1v3m0 10v3a1 1 0 0 1-1 1h-3M7 21H4a1 1 0 0 1-1-1v-3M6 8v8m4-8v8m3-8v8m5-8v8"/>
+  <g id="i-catalog"><path d="M3 12V3h9l9 9a2 2 0 0 1 0 3l-6 6a2 2 0 0 1-3 0Z"/><circle cx="8" cy="8" r="1"/></g>
+  <g id="i-settings"><path d="m10 2-.7 2.4-2.2 1.2-2.4-.5-2 3.6L4.4 11v2l-1.7 2.3 2 3.6 2.4-.5 2.2 1.2.7 2.4h4l.7-2.4 2.2-1.2 2.4.5 2-3.6-1.7-2.3v-2l1.7-2.3-2-3.6-2.4.5-2.2-1.2L14 2Z"/><circle cx="12" cy="12" r="3.4"/></g>
+  <path id="i-code" d="m7 7-5 5 5 5M17 7l5 5-5 5M14 4l-4 16"/>
+  <path id="i-logout" d="M10 3H4a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h6m-1-9h12m-5-5 5 5-5 5"/>
+  <path id="i-plus" d="M12 5v14M5 12h14"/>
+  <path id="i-minus" d="M5 12h14"/>
+  <path id="i-close" d="M6 6l12 12M6 18 18 6"/>
+  <path id="i-check" d="m4 12 5 5L20 6"/>
+  <path id="i-next" d="m9 6 6 6-6 6"/>
+  <path id="i-prev" d="m15 6-6 6 6 6"/>
+  <path id="i-down" d="m6 9 6 6 6-6"/>
+  <path id="i-up" d="M12 20V4m-6 6 6-6 6 6"/>
+  <path id="i-arrow" d="M4 12h16m-6-6 6 6-6 6"/>
+  <path id="i-transfer" d="M3 7h18l-4-4M21 17H3l4 4"/>
+  <path id="i-edit" d="m3 17 13-13a3 3 0 1 1 4 4L7 21H3ZM14 6l4 4"/>
+  <g id="i-more" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></g>
+  <g id="i-grid"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></g>
+  <path id="i-list" d="M3 5.5h1m4 0h13M3 12h1m4 0h13M3 18.5h1m4 0h13"/>
+  <g id="i-filter"><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></g>
+  <g id="i-jar"><rect x="5" y="7" width="14" height="14" rx="3"/><path d="M6 3h12M5 12h14M5 17h14"/></g>
+  <path id="i-trash" d="M3 6h18m-12 0V3h6v3m-10 0 1 15h12l1-15m-9 4v7m4-7v7"/>
+  <path id="i-print" d="M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6Z"/>
+  <path id="i-external" d="M14 4h6v6M20 4 10 14M9 4H4v16h16v-5"/>
+  <path id="i-menu" d="M3 5.5h18M3 12h18M3 18.5h18"/>
+  <g id="i-clock"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></g>
+  <g id="i-warning"><path d="M10.4 4a1.8 1.8 0 0 1 3.2 0l8 14a1.8 1.8 0 0 1-1.6 2.7H4A1.8 1.8 0 0 1 2.4 18Z"/><path d="M12 9v4m0 3.5v.1"/></g>
+  <path id="i-low" d="M4 13h16M6 17h12M9 21h6M12 3v6m-3-3 3 3 3-3"/>
+  <path id="i-chart" d="M4 19h16M7 16v-5m5 5V6m5 10v-8"/>
+  <path id="i-trend-up" d="M4 16l6-6 4 4 6-6m0 0h-5m5 0v5"/>
+  <path id="i-trend-down" d="M4 8l6 6 4-4 6 6m0 0h-5m5 0v-5"/>
+  <g id="i-copy"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v10a1 1 0 0 0 1 1h1"/></g>
+</defs>
+</svg>
+{{end}}

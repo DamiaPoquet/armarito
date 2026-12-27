@@ -1,0 +1,69 @@
+{{define "content"}}
+<header class="page-head cookbook-head">
+  <h1>{{.Title}}</h1>
+  <button type="button" class="btn btn-primary" command="show-modal" commandfor="dlg-new-recipe">{{template "icon" "plus"}}{{t .Lang "recipes.new_btn"}}</button>
+</header>
+{{if .Fulfillments}}
+<search class="recipe-tools">
+  <label class="search-box">{{template "icon" "search"}}<input type="search" data-find=".recipe-card" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="{{t .Lang "recipes.filter"}}" aria-label="{{t .Lang "recipes.filter"}}"></label>
+  <div class="filter-tabs" role="group" aria-label="{{.Title}}">
+    <button type="button" data-recipe-filter="" aria-pressed="true"><span>{{t .Lang "recipes.all"}}</span> <strong>{{len .Fulfillments}}</strong></button>
+    <button type="button" data-recipe-filter="ready" aria-pressed="false">{{template "icon" "check"}}<span>{{t .Lang "recipes.ready"}}</span> <strong>{{.ReadyCount}}</strong></button>
+    <button type="button" data-recipe-filter="soon" aria-pressed="false">{{template "icon" "clock"}}<span>{{t .Lang "recipes.expiring"}}</span> <strong>{{.SoonCount}}</strong></button>
+  </div>
+</search>
+<div id="ingredient-filter" class="row" hidden>
+    <button class="btn" type="button" data-clear-ingredient>{{template "icon" "close"}}<span></span></button>
+</div>
+<div class="empty" id="find-empty" hidden role="status"><i class="art pot" aria-hidden="true"></i><h2>{{t .Lang "recipes.no_matches"}}</h2><button class="btn" type="button" data-reset-find>{{t .Lang "stock.reset"}}</button></div>
+{{end}}
+<section class="recipe-grid" aria-label="{{.Title}}">
+  {{range .Fulfillments}}
+  <article class="recipe-card" data-name="{{.RecipeName}} {{.Search}}" data-ingredients="{{.Keys}}" {{if and .NeedFulfilled (not .Past) .Ingredients}}data-ready{{end}} {{if .Soon}}data-soon{{end}}>
+    <a class="recipe-cover" href="{{$.BasePath}}/recipes/{{.RecipeID}}/cook">
+      <i class="art {{dishArt .RecipeName}}" aria-hidden="true">{{if .PictureFileName}}<img alt="" loading="lazy" src="{{$.BasePath}}/api/v1/media/recipes/{{.PictureFileName}}">{{end}}</i>
+      <div>
+        <h2>{{.RecipeName}}</h2>
+        <div class="recipe-meta">
+          <span>{{fmtNum .Servings}} {{servingUnit $.Lang .Servings}}</span>
+          {{if gt .CaloriesPerServing 0.0}}<span class="num">{{printf "%.0f" .CaloriesPerServing}} {{$.EnergyUnit}}/{{t $.Lang "recipes.per_serving"}}</span>{{end}}
+          {{if gt .EstimatedCostMicros 0}}<span class="price">{{fmtMoney $.Lang $.Currency .EstimatedCostMicros}}</span>{{end}}
+        </div>
+        <div class="recipe-status">
+          {{if not .Ingredients}}<span>{{template "icon" "plus"}}{{t $.Lang "cook.add_ingredient_btn"}}</span>
+          {{else if .Past}}<span class="over">{{template "icon" "warning"}}{{t $.Lang "recipes.check"}} · {{.Past}}</span>
+          {{else if .NeedFulfilled}}<span>{{template "icon" "check"}}{{t $.Lang "recipes.cook_mode"}}</span>
+          {{else if .NeedFulfilledWithShopping}}<span class="low">{{t $.Lang "recipes.covered"}}</span>
+          {{else}}<span class="over">{{t $.Lang "recipes.missing" .MissingProductsCount}}</span>{{end}}
+          {{if .Soon}}<span class="soon">{{template "icon" "clock"}}{{t $.Lang "recipes.uses"}} · {{.Soon}}</span>{{end}}
+        </div>
+      </div>
+      {{template "icon" "next"}}
+    </a>
+    {{if not .NeedFulfilledWithShopping}}<button type="button" class="text-btn" data-action="recipe-add-missing" data-recipe-id="{{.RecipeID}}">{{template "icon" "cart"}}{{t $.Lang "recipes.add_missing"}}</button>{{end}}
+  </article>
+  {{else}}
+  <div class="empty"><i class="art pot" aria-hidden="true"></i><p>{{t .Lang "recipes.empty"}}</p></div>
+  {{end}}
+</section>
+
+<dialog id="dlg-new-recipe" closedby="any" aria-labelledby="dlg-nr-title">
+  <div class="dialog-head"><h1 id="dlg-nr-title" tabindex="-1" autofocus>{{t .Lang "recipes.dlg_new_title"}}</h1><button type="button" class="icon-btn" command="close" commandfor="dlg-new-recipe" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <form class="stack" data-api-form="POST /api/v1/recipes" data-redirect="/recipes/{id}/cook" data-success-msg="{{t .Lang "recipes.dlg_new_success"}}">
+    <div class="field">
+      <label for="r-name">{{t .Lang "recipes.name_label"}}</label>
+      <input id="r-name" name="name" required data-error="r-name-err">
+      <div id="r-name-err" class="error-msg">{{t .Lang "recipes.name_err"}}</div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label for="r-serv">{{t .Lang "recipes.base_servings"}}</label><input id="r-serv" name="base_servings" type="number" step="0.5" min="0.5" value="2" inputmode="decimal" required></div>
+      <div class="field"><label for="r-prod">{{t .Lang "recipes.produces_product"}}</label><select id="r-prod" name="produces_product_id" data-type="int"><option value="">{{t .Lang "common.none"}}</option>{{range .Products}}<option value="{{.ID}}" data-ingredient-name>{{.Name}}</option>{{end}}</select></div>
+    </div>
+    <div class="field"><label for="r-desc">{{t .Lang "recipes.instructions"}}</label><textarea id="r-desc" name="description" placeholder="{{t .Lang "recipes.instructions_ph"}}"></textarea></div>
+    <div class="row form-actions">
+      <button type="button" class="btn" command="close" commandfor="dlg-new-recipe">{{t .Lang "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{t .Lang "common.create"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}

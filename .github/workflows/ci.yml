@@ -1,0 +1,161 @@
+name: Pull Request Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go-checks:
+    name: Format, vet, and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - name: Check Go formatting
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "The following Go files need formatting (run 'gofmt -w .'):"
+            echo "$unformatted"
+            exit 1
+          fi
+
+      - name: Check go.mod and go.sum are tidy
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum
+
+      - name: Run static checks
+        run: make vet
+
+      - name: Run full test suite with race detection
+        run: CGO_ENABLED=1 go test -count=1 -race -tags "sqlite_fts5 sqlite_foreign_keys sqlite_json" ./...
+
+      - name: Run 1D barcode decoder tests
+        run: node tests/barcode1d.test.mjs
+
+      - name: Build binary
+        run: make build
+
+  config-checks:
+    name: Config, API spec, and Home Assistant metadata
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Validate YAML, JSON, and Home Assistant App files
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import yaml
+
+          yaml_files = [
+              "repository.yaml",
+              "compose.yaml",
+              "armarito/config.yaml",
+              "armarito/translations/en.yaml",
+              "armarito/translations/es.yaml",
+              ".github/dependabot.yml",
+              ".trivyignore.yaml",
+              *sorted(str(p) for p in pathlib.Path(".github/workflows").glob("*.yml")),
+          ]
+          for path in yaml_files:
+              data = yaml.safe_load(pathlib.Path(path).read_text())
+              assert isinstance(data, dict) and data, f"{path} must be a non-empty YAML mapping"
+              print(f"YAML OK: {path}")
+
+          for path in [
+              "internal/api/openapi.json",
+              "internal/web/static/manifest.webmanifest",
+              "release-please-config.json",
+              ".release-please-manifest.json",
+          ]:
+              data = json.loads(pathlib.Path(path).read_text())
+              assert isinstance(data, dict) and data, f"{path} must be a non-empty JSON object"
+              print(f"JSON OK: {path}")
+
+          ha_cfg = yaml.safe_load(pathlib.Path("armarito/config.yaml").read_text())
+          for field in ("name", "version", "slug", "description", "arch", "ingress", "ingress_port", "options", "schema"):
+              assert field in ha_cfg, f"armarito/config.yaml missing required field: {field}"
+
+          for asset in ("armarito/DOCS.md", "armarito/CHANGELOG.md", "armarito/icon.png", "armarito/logo.png"):
+              p = pathlib.Path(asset)
+              assert p.is_file() and p.stat().st_size > 0, f"missing Home Assistant app asset: {asset}"
+              print(f"Asset OK: {asset}")
+          PY
+
+  container-smoke:
+    name: Container build and live smoke checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build standalone and Home Assistant container images
+        run: |
+          docker build --target standalone -t armarito:pr .
+          docker build --target ha-app -t armarito-ha:pr .
+
+      - name: Smoke-test standalone container
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          chmod 0777 "$tmp"
+          trap 'docker rm -f armarito-smoke >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+
+          docker run -d --name armarito-smoke --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+            -p 127.0.0.1:18080:8080 -v "$tmp:/data" armarito:pr serve --demo
+
+          for _ in $(seq 1 20); do
+            if docker exec armarito-smoke /armarito healthcheck 2>/dev/null; then
+              break
+            fi
+            sleep 0.25
+          done
+          docker exec armarito-smoke /armarito healthcheck
+          curl -sf http://127.0.0.1:18080/api/v1/healthz | grep -q '"status":"ok"'
+
+      - name: Smoke-test Home Assistant App container
+        run: |
+          set -euo pipefail
+          tmp=$(mktemp -d)
+          trap 'docker rm -f armarito-ha-smoke >/dev/null 2>&1 || true; rm -rf "$tmp"' EXIT
+
+          cat <<'EOF' > "$tmp/options.json"
+          {
+            "currency": "EUR",
+            "energy_unit": "kJ",
+            "due_soon_days": 7,
+            "load_sample_data": true,
+            "direct_access_auth": "local"
+          }
+          EOF
+
+          docker run -d --name armarito-ha-smoke --read-only \
+            -p 127.0.0.1:18081:8080 -p 127.0.0.1:18099:8099 \
+            -v "$tmp:/data" armarito-ha:pr
+
+          for _ in $(seq 1 20); do
+            if docker exec armarito-ha-smoke /armarito healthcheck --url http://127.0.0.1:8099/api/v1/healthz 2>/dev/null; then
+              break
+            fi
+            sleep 0.25
+          done
+          docker exec armarito-ha-smoke /armarito healthcheck --url http://127.0.0.1:8099/api/v1/healthz
+
+          code_ingress=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:18099/)
+          code_direct=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:18081/api/v1/products)
+          test "$code_ingress" = "403"
+          test "$code_direct" = "401"

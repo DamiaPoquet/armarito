@@ -1,0 +1,21 @@
+configuration:
+  language:
+    name: Idioma
+    description: Idioma de la interfaz de Armarito (automático según tu navegador, inglés o español).
+  currency:
+    name: Moneda
+    description: Código de moneda para mostrar los precios de la compra (por ejemplo, EUR o USD).
+  energy_unit:
+    name: Unidad de energía
+    description: Unidad utilizada para las calorías en recetas y menús semanales.
+  due_soon_days:
+    name: Aviso de caducidad (días)
+    description: Con cuántos días de antelación se marcan los productos próximos a caducar.
+  load_sample_data:
+    name: Cargar datos de ejemplo
+    description: Añade alimentos y recetas de muestra la primera vez que arrancas con la despensa vacía.
+  direct_access_auth:
+    name: Inicio de sesión en acceso directo
+    description: Elige si abrir Armarito directamente por el puerto 8080 pide usuario y contraseña. Desde la barra lateral de Home Assistant siempre entras automáticamente con tu sesión de Home Assistant.
+network:
+  8080/tcp: Acceso directo opcional para navegadores móviles, suscripciones de calendario, apps externas y asistentes de IA

@@ -1,0 +1,272 @@
+{{define "content"}}
+<header class="page-head pantry-head">
+  <div class="pantry-heading">
+    {{if .Products}}<i class="art basket" aria-hidden="true"></i>{{end}}
+    <div><h1>{{.Title}}</h1>
+      <a class="today-link" href="{{.BasePath}}/calendar">{{weekday .Lang today.Weekday}}, {{shortDate .Lang today}}</a>
+    </div>
+  </div>
+  <div class="row">
+    <a class="btn desktop-scan" href="{{.BasePath}}/scan">{{template "icon" "scan"}}{{t .Lang "nav.scan_code"}}</a>
+    {{if .Products}}
+    <button type="button" class="btn btn-primary" command="show-modal" commandfor="dlg-purchase" id="start-purchase">{{template "icon" "plus"}}<span class="long-label">{{t .Lang "stock.add_groceries"}}</span><span class="short-label">{{t .Lang "common.add"}}</span></button>
+    {{end}}
+  </div>
+</header>
+
+{{if not .Products}}
+<section class="card empty first-product">
+  <i class="art basket" aria-hidden="true"></i>
+  <h2>{{t .Lang "stock.welcome"}}</h2>
+  <p class="muted">{{t .Lang "stock.first_steps"}}</p>
+  <a class="btn btn-primary" href="{{.BasePath}}/catalog#new-product">{{t .Lang "cat.new_product"}}{{template "icon" "arrow"}}</a>
+</section>
+{{else}}
+<section id="inventory" class="inventory" aria-labelledby="stock-heading">
+  <h2 class="visually-hidden" id="stock-heading">{{t .Lang "stock.inventory"}} <span id="stock-count" aria-live="polite">{{len .Rows.Overview}}</span></h2>
+  <div class="pantry-tools">
+  <search class="stock-bar">
+    <div class="search-box">{{template "icon" "search"}}<input type="search" id="stock-search" name="q" form="stock-filters" value="{{.Rows.Query}}" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="{{t .Lang "stock.filter_ph"}}" aria-label="{{t .Lang "stock.filter_ph"}}">
+      <button type="button" class="icon-btn" id="clear-query" aria-label="{{t .Lang "stock.clear_search"}}" hidden>{{template "icon" "close"}}</button>
+    </div>
+    <button class="btn filters-btn" type="button" command="show-modal" commandfor="dlg-filters" aria-label="{{t .Lang "stock.filters"}}">{{template "icon" "filter"}}<span>{{t .Lang "stock.filters"}}</span></button>
+    <div class="switcher" role="group" aria-label="{{t .Lang "stock.view"}}">
+      <button type="button" data-view="list" aria-label="{{t .Lang "stock.list"}}" title="{{t .Lang "stock.list"}}" aria-pressed="true">{{template "icon" "list"}}</button>
+      <button type="button" data-view="grid" aria-label="{{t .Lang "stock.grid"}}" title="{{t .Lang "stock.grid"}}" aria-pressed="false">{{template "icon" "grid"}}</button>
+    </div>
+  </search>
+  <div class="pantry-stats" role="group" aria-label="{{t .Lang "stock.summary_aria"}}">
+    <button type="button" data-filter="" aria-pressed="true"><span>{{t .Lang "stock.all"}}</span> <strong>{{len .Rows.Overview}}</strong></button>
+    <button type="button" data-filter="soon" aria-pressed="false" title="{{t .Lang "stock.soon_hint" .DueSoonDays}}">{{template "icon" "clock"}}<span>{{t .Lang "stock.stat_use_soon"}}</span> <strong>{{.Summary.Soon}}</strong></button>
+    <button type="button" data-filter="past" aria-pressed="false">{{template "icon" "warning"}}<span>{{t .Lang "stock.stat_expired"}}</span> <strong>{{.Summary.Past}}</strong></button>
+    <button type="button" data-filter="low" aria-pressed="false">{{template "icon" "low"}}<span>{{t .Lang "stock.stat_low"}}</span> <strong>{{.Summary.Low}}</strong></button>
+    <button type="button" data-filter="stocked" aria-pressed="false"><span>{{t .Lang "stock.stat_in_stock"}}</span> <strong>{{.Summary.Stocked}}</strong></button>
+  </div>
+  </div>
+  <div id="active-filters" class="row">
+    <a id="soon-recipes" href="{{.BasePath}}/recipes?filter=soon" hidden>{{template "icon" "recipes"}}{{t .Lang "stock.find_recipes"}}{{template "icon" "arrow"}}</a>
+    {{range .Locations}}{{if eq .ID $.Rows.FilterLoc}}<button type="button" class="badge badge-muted" data-clear-scope="location_id" title="{{t $.Lang "stock.remove_filter"}}">{{.Name}}{{template "icon" "close"}}</button>{{end}}{{end}}
+    {{range .Groups}}{{if eq .ID $.FilterGroup}}<button type="button" class="badge badge-muted" data-clear-scope="product_group_id" title="{{t $.Lang "stock.remove_filter"}}">{{.Name}}{{template "icon" "close"}}</button>{{end}}{{end}}
+    <button type="button" id="active-state" title="{{t .Lang "stock.remove_filter"}}" class="badge badge-fresh" hidden><span></span>{{template "icon" "close"}}</button>
+    <a href="{{path .BasePath "/"}}" id="reset-filters" {{if not (or .Rows.FilterLoc .FilterGroup .Rows.Query)}}hidden{{end}}>{{t .Lang "stock.reset"}}</a>
+  </div>
+  <div class="stock-header" data-sort-up="{{t .Lang "stock.sort_up"}}" data-sort-down="{{t .Lang "stock.sort_down"}}">
+    <button type="button" data-sort="name">{{t .Lang "common.product"}}</button>
+    <button type="button" data-sort="quantity">{{t .Lang "common.amount"}}</button>
+    <button type="button" data-sort="location">{{t .Lang "stock.col_location"}}</button>
+    <button type="button" data-sort="" class="sort-label">{{t .Lang "stock.col_next_due"}}{{template "icon" "up"}}</button>
+    <span>{{t .Lang "common.actions"}}</span>
+  </div>
+  <ul id="stock-list" role="list">{{template "stock-rows" .Rows}}</ul>
+  <div class="empty" id="stock-empty" {{if .Rows.Overview}}hidden{{end}}>
+    <i class="art basket" aria-hidden="true"></i>
+    <div id="no-matches" class="empty-content" hidden>
+      <h3>{{t .Lang "stock.no_results"}}</h3>
+      <div class="row">
+        <a class="btn" href="{{path .BasePath "/"}}" data-reset>{{t .Lang "stock.reset"}}</a>
+        <button id="restock-search" type="button" class="btn btn-primary" hidden></button>
+        <a id="create-search" class="btn btn-primary" hidden>{{template "icon" "plus"}}{{t .Lang "cat.new_product"}}</a>
+      </div>
+    </div>
+    <div id="no-stock" class="empty-content">
+      <h3>{{t .Lang "stock.empty"}}</h3><button class="btn btn-primary" type="button" command="show-modal" commandfor="dlg-purchase">{{template "icon" "plus"}}{{t .Lang "stock.add_groceries"}}</button>
+    </div>
+  </div>
+</section>
+
+<dialog id="dlg-filters" closedby="any" aria-labelledby="filter-title">
+  <div class="dialog-head"><h1 id="filter-title" tabindex="-1" autofocus>{{t .Lang "stock.filters"}}</h1><button class="icon-btn" type="button" command="close" commandfor="dlg-filters" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <form id="stock-filters" method="GET" action="{{path .BasePath "/"}}" class="stack">
+
+    <div class="field"><label for="stock-state">{{t .Lang "common.status"}}</label>
+      <select name="status" id="stock-state">
+        <option value="">{{t .Lang "stock.all"}}</option>
+        <option value="stocked">{{t .Lang "stock.stat_in_stock"}}</option>
+        <option value="soon">{{t .Lang "stock.soon_hint" .DueSoonDays}}</option>
+        <option value="past">{{t .Lang "stock.stat_expired"}}</option>
+        <option value="low">{{t .Lang "stock.stat_low"}}</option>
+      </select>
+    </div>
+    <div class="field"><label for="loc-filter">{{t .Lang "stock.col_location"}}</label>
+      <select name="location_id" id="loc-filter">
+        <option value="">{{t .Lang "stock.all_locations"}}</option>
+        {{range .Locations}}<option value="{{.ID}}" {{if .IsFreezer}}data-freezer{{end}} {{if eq $.Rows.FilterLoc .ID}}selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+    </div>
+    <div class="field"><label for="group-filter">{{t .Lang "cat.product_group"}}</label>
+      <select name="product_group_id" id="group-filter">
+        <option value="">{{t .Lang "stock.all_groups"}}</option>
+        {{range .Groups}}<option value="{{.ID}}" {{if eq $.FilterGroup .ID}}selected{{end}}>{{.Name}}</option>{{end}}
+      </select>
+    </div>
+    <div class="grid-2"><div class="field"><label for="stock-sort">{{t .Lang "stock.sort"}}</label>
+      <select name="sort" id="stock-sort">
+        <option value="">{{t .Lang "stock.sort_soon"}}</option>
+        <option value="quantity">{{t .Lang "common.amount"}}</option>
+        <option value="name">{{t .Lang "stock.sort_name"}}</option>
+        <option value="location">{{t .Lang "stock.col_location"}}</option>
+      </select>
+    </div>
+    <div class="field"><label for="sort-direction">{{t .Lang "stock.filter_order"}}</label>
+      <select name="direction" id="sort-direction"><option value="">{{t .Lang "stock.sort_up"}}</option><option value="desc">{{t .Lang "stock.sort_down"}}</option></select>
+    </div></div>
+    <div class="row-between"><a href="{{path .BasePath "/"}}" data-reset>{{t .Lang "stock.reset"}}</a><button type="submit" class="btn btn-primary">{{t .Lang "stock.apply"}}</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-item" closedby="any" aria-labelledby="item-title">
+  <div class="dialog-head"><i id="item-art" class="art" aria-hidden="true"></i><h1 id="item-title" tabindex="-1" autofocus></h1><button class="icon-btn" type="button" command="close" commandfor="dlg-item" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <div class="muted" id="item-info"></div>
+  <div class="nav-list">
+    <button type="button" class="nav-link" data-action="quick-consume">{{template "icon" "minus"}}{{t .Lang "stock.quick"}} <strong></strong></button>
+    <button type="button" class="nav-link" data-adjust="consume">{{template "icon" "minus"}}{{t .Lang "stock.use_item"}}</button>
+    <button type="button" class="nav-link" data-adjust="purchase">{{template "icon" "plus"}}{{t .Lang "stock.add_to_pantry_btn"}}</button>
+    <button type="button" class="nav-link" data-action="quick-open">{{template "icon" "jar"}}{{t .Lang "stock.open"}}</button>
+    <a class="nav-link" id="item-recipes">{{template "icon" "recipes"}}{{t .Lang "stock.recipes_for_item"}}</a>
+    <a class="nav-link" data-list-link id="item-list">{{template "icon" "cart"}}{{t .Lang "stock.to_shop"}}</a>
+    <a class="nav-link" id="item-details">{{template "icon" "catalog"}}{{t .Lang "stock.view_details"}}</a>
+    <a class="nav-link" id="item-print" target="_blank" rel="noopener">{{template "icon" "print"}}{{t .Lang "stock.print_label"}}</a>
+  </div>
+</dialog>
+
+<dialog id="dlg-purchase" closedby="any" aria-labelledby="dlg-purchase-title">
+  <div class="dialog-head">
+    <h1 id="dlg-purchase-title" tabindex="-1" autofocus>{{t .Lang "stock.dlg_add_title"}}</h1>
+    <button type="button" class="icon-btn" command="close" commandfor="dlg-purchase" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button>
+  </div>
+  <div id="repeat-status" class="row-between" hidden>
+    <span role="status"></span>
+    <button type="button" class="text-btn" data-action="undo-tx" hidden>{{t .Lang "js.undo"}}</button>
+  </div>
+  <form class="stack" data-api-form="POST /api/v1/stock/products/{product_id}/purchase" data-idempotent="true" data-success-msg="{{t .Lang "stock.dlg_add_success"}}">
+    <div class="field">
+      <div class="row-between"><label for="p-prod">{{t .Lang "common.product"}}</label><a href="{{.BasePath}}/catalog#new-product">{{t .Lang "cat.new_product"}}</a></div>
+      <select id="p-prod" name="product_id" data-type="int" required data-error="p-prod-err">
+        <option value="">{{t .Lang "stock.choose_product"}}</option>
+        {{range .Products}}<option value="{{.ID}}" data-unit="{{(index $.Rows.UnitNames .QUIDPurchase).Name}}" data-plural="{{(index $.Rows.UnitNames .QUIDPurchase).NamePlural}}" data-days="{{.DefaultBestBeforeDays}}" data-freezer-days="{{.DefaultBestBeforeDaysAfterFreezing}}" data-location="{{.LocationID}}" data-due-type="{{.DueType}}">{{.Name}}</option>{{end}}
+      </select>
+      <div id="p-prod-err" class="error-msg">{{t .Lang "stock.select_product_err"}}</div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="p-amt">{{t .Lang "common.amount"}} <span id="p-unit"></span></label>
+        <input id="p-amt" name="amount" type="number" step="any" min="0.0001" value="1" inputmode="decimal" required data-error="p-amt-err">
+        <div id="p-amt-err" class="error-msg">{{t .Lang "stock.amount_pos_err"}}</div>
+      </div>
+      <div class="field">
+        <label for="p-due" data-best="{{t .Lang "stock.preferred"}}" data-use="{{t .Lang "stock.expiration"}}">{{t .Lang "stock.best_before"}}</label>
+        <input id="p-due" name="best_before_date" type="date" aria-describedby="p-due-hint">
+      </div>
+    </div>
+    <span data-today="{{today.String}}" id="p-due-hint" class="hint" data-template="{{t .Lang "stock.date_hint" "{date}"}}" data-none="{{t .Lang "stock.date_never"}}">{{t .Lang "stock.blank_default"}}</span>
+    <div class="preset-row" data-today="{{today.String}}" role="group" aria-label="{{t .Lang "stock.best_before"}}">
+      <button type="button" class="preset-btn" data-date-target="p-due" data-date-days="3">{{t .Lang "stock.preset_3d"}}</button>
+      <button type="button" class="preset-btn" data-date-target="p-due" data-date-days="7">{{t .Lang "stock.preset_1w"}}</button>
+      <button type="button" class="preset-btn" data-date-target="p-due" data-date-days="14">{{t .Lang "stock.preset_2w"}}</button>
+      <button type="button" class="preset-btn" data-date-target="p-due" data-date-days="30">{{t .Lang "stock.preset_1m"}}</button>
+      <button type="button" class="preset-btn" data-date-target="p-due" data-date-days="">{{t .Lang "stock.preset_clear"}}</button>
+    </div>
+    <details><summary>{{t .Lang "stock.extra"}}</summary>
+    <div class="grid-2">
+      <div class="field">
+        <label for="p-price">{{t .Lang "stock.unit_price"}} ({{.Currency}})</label>
+        <span id="p-price-hint" class="hint">{{t .Lang "stock.optional"}}</span>
+        <input id="p-price" name="price" type="number" step="0.01" min="0" inputmode="decimal" aria-describedby="p-price-hint">
+      </div>
+      <div class="field">
+        <label for="p-loc">{{t .Lang "stock.col_location"}}</label>
+        <select id="p-loc" name="location_id" data-type="int">
+          <option value="">{{t .Lang "stock.product_default"}}</option>
+          {{range .Locations}}<option value="{{.ID}}" {{if .IsFreezer}}data-freezer{{end}} {{if eq $.Rows.FilterLoc .ID}}selected{{end}}>{{.Name}}</option>{{end}}
+        </select>
+      </div>
+    </div>
+      <label class="row"><input type="checkbox" name="exact_amount" checked> {{t .Lang "stock.exact_amount_jar"}}</label>
+    </details>
+    <div class="row form-actions repeat-actions">
+      <button type="submit" class="btn btn-primary">{{t .Lang "common.add"}}</button>
+      <button type="submit" class="btn" data-repeat>{{t .Lang "stock.add_more"}}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-consume" closedby="any" aria-labelledby="dlg-consume-title">
+  <div class="dialog-head">
+    <h1 id="dlg-consume-title" data-review="{{t .Lang "stock.past_title"}}" tabindex="-1" autofocus>{{t .Lang "stock.dlg_use_title"}}</h1>
+    <button type="button" class="icon-btn" command="close" commandfor="dlg-consume" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button>
+  </div>
+  <form class="stack" data-api-form="POST /api/v1/stock/products/{product_id}/consume" data-idempotent="true" data-success-msg="{{t .Lang "stock.dlg_use_success"}}">
+    <div class="field">
+      <label for="c-prod">{{t .Lang "common.product"}}</label>
+      <select id="c-prod" name="product_id" data-type="int" required data-error="c-prod-err">
+        <option value="">{{t .Lang "stock.choose_product"}}</option>
+        {{range .Products}}<option value="{{.ID}}" data-unit="{{(index $.Rows.UnitNames .QUIDConsume).Name}}" data-plural="{{(index $.Rows.UnitNames .QUIDConsume).NamePlural}}" data-quick="{{.QuickConsumeAmount}}">{{.Name}}</option>{{end}}
+      </select>
+      <div id="c-prod-err" class="error-msg">{{t .Lang "stock.select_product_err"}}</div>
+    </div>
+    <div class="field">
+      <div id="check-date" hidden>
+        <strong class="over"></strong>
+        <p>{{t .Lang "stock.past_caution"}}</p>
+      </div>
+      <label for="c-amt">{{t .Lang "common.amount"}} <span id="c-unit"></span></label>
+      <div class="row-between"><span id="c-left" class="muted" data-label="{{t .Lang "stock.left"}}"></span>
+        <button type="button" class="text-btn" id="c-last" hidden>{{t .Lang "stock.all_left"}}</button>
+      </div>
+      <input id="c-amt" name="amount" type="number" step="any" min="0.0001" value="1" required data-error="c-amt-err" inputmode="decimal" aria-describedby="c-left">
+      <div id="c-amt-err" class="error-msg">{{t .Lang "stock.amount_pos_err"}}</div>
+    </div>
+    {{if .Rows.FilterLoc}}<input type="hidden" name="location_id" data-type="int" value="{{.Rows.FilterLoc}}">{{end}}
+    <label class="row"><input type="checkbox" name="spoiled" data-discard="{{t .Lang "stock.spoil_btn"}}"> {{t .Lang "stock.spoil"}}</label>
+    <details><summary>{{t .Lang "common.more_options"}}</summary>
+    <label class="row"><input type="checkbox" name="allow_subproduct_substitution" checked> {{t .Lang "stock.allow_subproducts"}}</label>
+    <label class="row"><input type="checkbox" name="exact_amount" checked> {{t .Lang "stock.exact_amount"}}</label>
+    </details>
+    <div class="row form-actions">
+      <button type="button" class="btn" command="close" commandfor="dlg-consume">{{t .Lang "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{t .Lang "stock.use_item_btn"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}
+{{end}}
+
+
+{{define "status"}}
+  {{if eq .Item.Freshness "expired"}}<span class="over">{{t .Lang "stock.freshness_expired"}}</span>
+  {{else if eq .Item.Freshness "overdue"}}<span class="over">{{t .Lang "stock.freshness_overdue"}}</span>
+  {{else if eq .Item.Freshness "due_soon"}}<span class="soon">{{if eq (derefInt .Item.DaysUntilDue) 0}}{{t .Lang "stock.today"}}{{else if eq (derefInt .Item.DaysUntilDue) 1}}{{t .Lang "stock.tomorrow"}}{{else}}{{t .Lang "stock.freshness_due_in" (derefInt .Item.DaysUntilDue)}}{{end}}</span>
+  {{else if le .Item.AmountAggregated 0.0}}<span class="over">{{t .Lang "stock.freshness_out"}}</span>{{end}}
+  {{if and .Item.IsBelowMinStock (gt .Item.AmountAggregated 0.0)}}<span class="low">{{t .Lang "stock.badge_low"}}</span>{{end}}
+{{end}}
+
+{{define "stock-rows"}}
+  {{range .Overview}}
+  {{$use := index $.Quick .ProductID}}{{$qty := $use.Amount}}
+  {{$unit := $use.Unit}}
+  <li class="stock-row" data-product-id="{{.ProductID}}" data-quantity="{{.AmountAggregated}}" data-name="{{.Product.Name}}" data-description="{{.Product.Description}} {{.GroupName}}" data-location="{{.LocationName}}"
+      data-states="{{if gt .AmountAggregated 0.0}}stocked {{end}}{{if .IsBelowMinStock}}low {{end}}{{if eq .Freshness "due_soon"}}soon{{else if or (eq .Freshness "expired") (eq .Freshness "overdue")}}past{{end}}"
+      data-consume="{{$qty}}" data-available="{{$use.Available}}" data-ask="{{$use.Ask}}" data-unit="{{$unit}}" data-open="{{if and (not .Product.DisableOpen) (gt .Amount .AmountOpened)}}{{.Product.QuickOpenAmount}}{{end}}"
+      {{if not (matches .Product $.Query)}}hidden{{end}}>
+    <a class="stock-identity" href="{{$.BasePath}}/products/{{.ProductID}}">
+      <i class="art {{foodArt .Product.Name}}" aria-hidden="true">{{if .Product.PictureFileName}}<img alt="" loading="lazy" src="{{$.BasePath}}/api/v1/media/products/{{.Product.PictureFileName}}">{{end}}</i>
+      <span class="stock-name"><span class="stock-title-line"><strong>{{.Product.Name}}{{if .OnShoppingList}}&#8288;<span class="listed" title="{{t $.Lang "stock.badge_listed_title"}}">{{template "icon" "cart"}}<span class="visually-hidden">{{t $.Lang "stock.badge_listed_title"}}</span></span>{{end}}</strong></span><small>{{.GroupName}}</small></span>
+    </a>
+    <div class="stock-meta"><span class="quantity"><b>{{fmtNum .AmountAggregated}}</b> {{stockUnit $.Lang .StockUnit .AmountAggregated}}{{if gt .AmountOpenedAggregated 0.0}} <small>{{fmtNum .AmountOpenedAggregated}} {{t $.Lang "stock.opened_suffix"}}</small>{{end}}</span>
+    <span class="place">{{template "icon" (locationIcon .LocationName)}}<span>{{.LocationName}}</span></span>
+    <span class="stock-date" data-date-type="{{if eq .Product.DueType "expiration"}}{{t $.Lang "stock.expiration"}}{{else}}{{t $.Lang "stock.preferred"}}{{end}}">{{if .NextDueDate}}<time datetime="{{.NextDueDate.String}}">{{shortDate $.Lang .NextDueDate}}</time>{{else}}<span class="no-date">—</span>{{end}}
+       {{template "status" (status $.Lang .)}}</span></div>
+    <div class="stock-actions">
+      {{if gt $qty 0.0}}
+      <button type="button" class="quick" data-action="quick-consume" data-product-id="{{.ProductID}}" data-name="{{.Product.Name}}" data-amount="{{$qty}}" data-unit="{{$unit}}" data-location-id="{{if $.FilterLoc}}{{$.FilterLoc}}{{end}}">
+        {{t $.Lang "stock.quick"}} {{fmtNum $qty}} {{$unit}}<span class="visually-hidden"> {{.Product.Name}}</span>
+      </button>
+      {{else if gt .AmountAggregated 0.0}}
+      <button type="button" class="quick{{if or (eq .Freshness "overdue") (eq .Freshness "expired")}} review{{end}}" data-adjust="consume">{{if or (eq .Freshness "overdue") (eq .Freshness "expired")}}{{t $.Lang "stock.review"}}{{else}}{{t $.Lang "stock.quick"}}…{{end}}<span class="visually-hidden"> {{.Product.Name}}</span></button>
+      {{end}}
+      <button type="button" class="icon-btn buy" data-adjust="purchase" aria-label="{{t $.Lang "stock.add_named" .Product.Name}}" title="{{t $.Lang "stock.add_groceries"}}">{{template "icon" "plus"}}<span>{{t $.Lang "common.add"}}</span></button>
+      <button type="button" class="icon-btn item-more" command="show-modal" commandfor="dlg-item" aria-label="{{t $.Lang "stock.more_named" .Product.Name}}">{{template "icon" "more"}}</button>
+    </div>
+  </li>
+  {{end}}
+{{end}}

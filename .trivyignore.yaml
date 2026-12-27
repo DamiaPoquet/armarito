@@ -1,0 +1,6 @@
+misconfigurations:
+  - id: AVD-DS-0002
+    paths:
+      - Dockerfile
+      - armarito/Dockerfile
+    statement: The standalone image runs as non-root user 65532; only the Home Assistant App target runs as root because Home Assistant OS mounts /data owned by root.

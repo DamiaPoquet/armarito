@@ -1,0 +1,205 @@
+{{define "content"}}
+<header class="page-head">
+  <h1>{{.Title}}</h1>
+  {{if and .Units .Locations}}
+  <button class="btn btn-primary" type="button" command="show-modal" commandfor="new-product">{{template "icon" "plus"}}{{t .Lang "cat.new_product"}}</button>
+  {{else}}<p class="muted">{{t .Lang "cat.setup"}}</p>{{end}}
+</header>
+
+<dialog id="new-product" closedby="any" aria-labelledby="new-product-heading" {{if and .Units .Locations}}data-ready{{end}}>
+  <div class="dialog-head">
+    <h1 id="new-product-heading" tabindex="-1" autofocus>{{t .Lang "cat.new_product"}}</h1>
+    <button class="icon-btn" type="button" command="close" commandfor="new-product" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button>
+  </div>
+  {{if .NewBarcode}}
+  <p class="badge badge-info" style="align-self:flex-start;white-space:normal;margin-bottom:.75rem;">{{t .Lang "cat.scanned_notice_pre"}} <code class="mono">{{.NewBarcode}}</code> {{t .Lang "cat.scanned_notice_post"}}</p>
+  {{end}}
+  <form class="stack" aria-labelledby="new-product-heading" data-api-form="POST /api/v1/products" data-success-msg="{{if .NewBarcode}}{{t .Lang "cat.created_linked_msg"}}{{else}}{{t .Lang "cat.created_msg"}}{{end}}"{{if .NewBarcode}} data-redirect="/scan"{{else}} data-redirect="/products/{id}"{{end}}>
+    <div class="field">
+      <label for="np-name">{{t .Lang "cat.name_label"}}</label>
+      <input id="np-name" name="name" value="{{.NewName}}" required data-error="np-name-err">
+      <div id="np-name-err" class="error-msg">{{t .Lang "cat.name_err"}}</div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label for="np-loc">{{t .Lang "cat.default_location"}}</label><select id="np-loc" name="location_id" data-type="int" required>{{range .Locations}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></div>
+      <div class="field"><label for="np-grp">{{t .Lang "cat.product_group"}}</label><select id="np-grp" name="product_group_id" data-type="int"><option value="">{{t .Lang "common.none"}}</option>{{range .Groups}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></div>
+    </div>
+    <div class="grid-2">
+      <div class="field"><label for="np-qus">{{t .Lang "cat.stock_unit"}}</label><select id="np-qus" name="qu_id_stock" data-type="int" required>{{range .Units}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></div>
+      <div class="field"><label for="np-qup">{{t .Lang "cat.purchase_unit"}}</label><select id="np-qup" name="qu_id_purchase" data-type="int" required>{{range .Units}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select></div>
+    </div>
+    <details {{if .NewBarcode}}open{{end}}>
+      <summary>{{t .Lang "cat.extras"}}</summary>
+      <div class="stack">
+        <div class="field">
+          <label for="np-barcode">{{t .Lang "cat.barcode_label"}}</label>
+          <span id="np-barcode-hint" class="hint">{{t .Lang "cat.barcode_hint"}}</span>
+          <input id="np-barcode" name="barcode" type="text" value="{{.NewBarcode}}" inputmode="numeric" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off" aria-describedby="np-barcode-hint" placeholder="{{t .Lang "cat.barcode_ph"}}">
+        </div>
+        <div class="field"><label for="np-quick">{{t .Lang "cat.quick"}}</label><input id="np-quick" name="quick_consume_amount" value="1" type="number" step="any" min="0.0001" inputmode="decimal"></div>
+        <div class="grid-2">
+          <div class="field"><label for="np-min">{{t .Lang "cat.min_stock"}}</label><input id="np-min" name="min_stock_amount" type="number" step="any" min="0" inputmode="decimal" value="0"></div>
+          <div class="field"><label for="np-days">{{t .Lang "cat.shelf_life"}}</label><input id="np-days" min="-1" name="default_best_before_days" type="number" value="14"></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="np-due">{{t .Lang "cat.date_type"}}</label><select id="np-due" name="due_type"><option value="best_before">{{t .Lang "cat.due_best_before"}}</option><option value="expiration">{{t .Lang "cat.due_expiration"}}</option></select></div>
+          <div class="field"><label for="np-cal">{{t .Lang "cat.calories_per_unit"}}</label><input id="np-cal" name="calories" type="number" step="any" min="0" value="{{.NewCalories}}"></div>
+        </div>
+      </div>
+    </details>
+    <div class="row form-actions">
+      {{if .NewBarcode}}
+      <button type="submit" class="btn btn-primary">{{t .Lang "cat.create_link_btn"}}</button>
+      {{else}}
+      <button type="submit" class="btn">{{t .Lang "cat.create_btn"}}</button>
+      <button type="submit" class="btn btn-primary" data-redirect="/products/{id}?add=1">{{t .Lang "cat.create_add"}}</button>
+      {{end}}
+    </div>
+  </form>
+</dialog>
+
+{{if not (and .Units .Locations)}}
+<form id="setup-catalog" class="stack">
+  {{if not .Locations}}
+  <fieldset class="stack" data-create="locations">
+    <legend>{{t .Lang "cat.where"}}</legend>
+    <div class="field">
+      <label for="setup-place">{{t .Lang "stock.col_location"}}</label>
+      <input id="setup-place" name="name" required value="{{t .Lang "cat.pantry"}}">
+    </div>
+    <label class="row"><input type="checkbox" name="is_freezer"> {{t .Lang "cat.freezer"}}</label>
+  </fieldset>
+  {{end}}
+  {{if not .Units}}
+  <fieldset class="stack" data-create="quantity-units">
+    <legend>{{t .Lang "cat.how"}}</legend>
+    <div class="grid-2">
+      <div class="field">
+        <label for="setup-unit">{{t .Lang "cat.singular"}}</label>
+        <input id="setup-unit" name="name" required value="{{t .Lang "cat.unit"}}">
+      </div>
+      <div class="field">
+        <label for="setup-units">{{t .Lang "cat.plural"}}</label>
+        <input id="setup-units" name="name_plural" value="{{t .Lang "cat.units"}}">
+      </div>
+    </div>
+  </fieldset>
+  {{end}}
+  <button type="submit" class="btn btn-primary">{{t .Lang "cat.continue"}}{{template "icon" "arrow"}}</button>
+</form>
+{{else}}
+<details class="catalog-group">
+  <summary>{{t .Lang "cat.manage"}}</summary>
+  <section class="catalog-tools">
+    <details class="card">
+      <summary>{{t .Lang "cat.locations_heading" (len .Locations)}}</summary>
+      <div class="row">{{range .Locations}}<span class="badge badge-muted">{{.Name}}{{if .IsFreezer}} {{t $.Lang "product.freezer_tag"}}{{end}}</span>{{end}}</div>
+      <form class="row" data-api-form="POST /api/v1/locations" data-success-msg="{{t .Lang "cat.location_created"}}">
+        <input name="name" required aria-label="{{t .Lang "cat.location_ph"}}" placeholder="{{t .Lang "cat.location_ph"}}">
+        <label class="row"><input type="checkbox" name="is_freezer"> {{t .Lang "cat.freezer"}}</label>
+        <button type="submit" class="btn btn-sm btn-primary">{{t .Lang "common.add"}}</button>
+      </form>
+    </details>
+
+    <details class="card">
+      <summary>{{t .Lang "cat.units_heading" (len .Units)}}</summary>
+      <div class="row">{{range .Units}}<span class="badge badge-muted">{{.Name}}{{if and .NamePlural (ne .NamePlural .Name)}} ({{.NamePlural}}){{end}}</span>{{end}}</div>
+      <form class="row" data-api-form="POST /api/v1/quantity-units" data-success-msg="{{t .Lang "cat.unit_created"}}">
+        <input name="name" required aria-label="{{t .Lang "cat.singular_ph"}}" placeholder="{{t .Lang "cat.singular_ph"}}">
+        <input name="name_plural" aria-label="{{t .Lang "cat.plural_ph"}}" placeholder="{{t .Lang "cat.plural_ph"}}">
+        <button type="submit" class="btn btn-sm btn-primary">{{t .Lang "common.add"}}</button>
+      </form>
+    </details>
+
+    <details class="card">
+      <summary>{{t .Lang "cat.conversions_heading" (len .Conversions)}}</summary>
+      {{if .Conversions}}
+      <div class="conv-list">
+        {{range .Conversions}}
+        <span class="badge badge-muted num">1 {{(index $.UnitMap .FromQUID).Name}} = {{fmtNum .Factor}} {{(index $.UnitMap .ToQUID).Name}}{{if .ProductID}} · {{index $.ProductNames (derefInt64 .ProductID)}}{{end}}</span>
+        {{end}}
+      </div>
+      {{else}}<p class="muted">{{t .Lang "cat.no_conversions"}}</p>{{end}}
+      <form class="conversion" data-api-form="POST /api/v1/unit-conversions" data-success-msg="{{t .Lang "cat.conversion_saved"}}">
+        <select name="from_qu_id" aria-label="{{t .Lang "cat.from"}}" data-type="int" required>{{range .Units}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+        <span>×</span>
+        <input name="factor" type="number" step="any" min="0.0001" inputmode="decimal" aria-label="{{t .Lang "cat.factor_ph"}}" placeholder="{{t .Lang "cat.factor_ph"}}" required>
+        <span>=</span>
+        <select name="to_qu_id" aria-label="{{t .Lang "cat.to"}}" data-type="int" required>{{range .Units}}<option value="{{.ID}}">{{.Name}}</option>{{end}}</select>
+        <button type="submit" class="btn btn-sm btn-primary">{{t .Lang "common.add"}}</button>
+      </form>
+    </details>
+
+    <details class="card">
+      <summary>{{t .Lang "cat.groups_heading"}} ({{len .Groups}})</summary>
+      <div class="row">{{range .Groups}}<span class="badge badge-muted">{{.Name}}</span>{{end}}</div>
+      <form class="row" data-api-form="POST /api/v1/product-groups">
+        <input name="name" aria-label="{{t .Lang "cat.group_ph"}}" placeholder="{{t .Lang "cat.group_ph"}}" required>
+        <button type="submit" class="btn btn-sm btn-primary">{{t .Lang "common.add"}}</button>
+      </form>
+    </details>
+  </section>
+</details>
+
+<section class="cat-list-wrap stack" aria-labelledby="cat-prods-cap">
+  <div class="row-between">
+    <h2 id="cat-prods-cap">{{t .Lang "cat.all_products_cap" (len .Products)}}</h2>
+  </div>
+  {{if .Products}}
+  <search class="cat-search">
+    <label class="search-box">{{template "icon" "search"}}<input type="search" data-find=".cat-item" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="{{t .Lang "cat.find"}}" aria-label="{{t .Lang "cat.find"}}"></label>
+    {{if .Groups}}
+    <select id="cat-group" aria-label="{{t .Lang "cat.groups_heading"}}">
+      <option value="">{{t .Lang "cat.all_groups_tab"}}</option>
+      {{range .Groups}}<option value="{{.ID}}">{{.Name}}</option>{{end}}
+    </select>
+    {{end}}
+  </search>
+  <div id="find-empty" class="empty" hidden role="status"><h3>{{t .Lang "stock.no_results"}}</h3>
+    <div class="row"><button type="button" class="btn" data-reset-find>{{t .Lang "stock.reset"}}</button>
+    <button class="btn btn-primary" type="button" command="show-modal" commandfor="new-product" data-create-match>{{template "icon" "plus"}}{{t .Lang "cat.new_product"}}</button></div>
+  </div>
+
+  <div class="cat-head" aria-hidden="true">
+    <span>{{t .Lang "common.product"}}</span>
+    <span>{{t .Lang "stock.col_location"}}</span>
+    <span>{{t .Lang "cat.col_shelf_life"}}</span>
+    <span>{{t .Lang "cat.col_low_stock"}}</span>
+    <span>{{t .Lang "cat.col_calories"}}</span>
+    <span></span>
+  </div>
+  <ul class="cat-list" role="list">
+    {{range .Products}}
+    {{$unit := index $.UnitMap .QUIDStock}}
+    {{$loc := index $.LocationNames .LocationID}}
+    {{$grp := ""}}{{if .ProductGroupID}}{{$grp = index $.GroupNames (derefInt64 .ProductGroupID)}}{{end}}
+    <li class="cat-item" data-name="{{.Name}} {{.Description}} {{$loc}} {{$grp}}" data-group="{{if .ProductGroupID}}{{derefInt64 .ProductGroupID}}{{end}}">
+      <a class="cat-row" href="{{$.BasePath}}/products/{{.ID}}">
+        <span class="stock-identity">
+          <i class="art {{foodArt .Name}}" aria-hidden="true">{{if .PictureFileName}}<img alt="" loading="lazy" src="{{$.BasePath}}/api/v1/media/products/{{.PictureFileName}}">{{end}}</i>
+          <span class="stock-name">
+            <strong>{{.Name}}</strong>
+            {{if $grp}}<small class="cat-col">{{$grp}}</small>{{end}}
+            <span class="cat-mobile-sub">
+              {{$loc}} · {{if eq .DefaultBestBeforeDays -1}}{{t $.Lang "cat.no_expiry"}}{{else}}{{if eq .DueType "expiration"}}{{t $.Lang "cat.due_use_by_short"}}{{else}}{{t $.Lang "cat.due_best_before"}}{{end}} {{.DefaultBestBeforeDays}}d{{end}}{{if gt .MinStockAmount 0.0}} · {{t $.Lang "cat.min_prefix"}} {{fmtNum .MinStockAmount}} {{stockUnit $.Lang $unit .MinStockAmount}}{{end}}
+            </span>
+          </span>
+        </span>
+        <span class="cat-col place">{{template "icon" (locationIcon $loc)}}{{$loc}}</span>
+        <span class="cat-col num">
+          {{if eq .DefaultBestBeforeDays -1}}<span class="muted">{{t $.Lang "cat.no_expiry"}}</span>
+          {{else}}{{if eq .DueType "expiration"}}{{t $.Lang "cat.due_use_by_short"}}{{else}}{{t $.Lang "cat.due_best_before"}}{{end}} · {{.DefaultBestBeforeDays}}d{{end}}
+        </span>
+        <span class="cat-col num">{{if gt .MinStockAmount 0.0}}{{fmtNum .MinStockAmount}} {{stockUnit $.Lang $unit .MinStockAmount}}{{else}}<span class="muted">—</span>{{end}}</span>
+        <span class="cat-col num">{{if gt .Calories 0.0}}{{fmtNum .Calories}} {{$.EnergyUnit}}/{{stockUnit $.Lang $unit 1}}{{else}}<span class="muted">—</span>{{end}}</span>
+        {{template "icon" "next"}}
+      </a>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <div class="empty"><i class="art basket" aria-hidden="true"></i><p class="muted">{{t .Lang "cat.empty"}}</p></div>
+  {{end}}
+</section>
+{{end}}
+{{end}}

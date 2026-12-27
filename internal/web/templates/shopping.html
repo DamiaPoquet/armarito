@@ -1,0 +1,113 @@
+{{define "content"}}
+<header class="page-head">
+  <h1>{{.ActiveList.Name}}</h1>
+  <div class="row">
+    {{if .ShopMode}}
+      <button type="button" id="wake-lock-btn" class="btn" aria-pressed="false">{{t .Lang "shop.keep_awake"}}</button>
+      <a class="btn btn-primary" href="{{.BasePath}}/shopping/{{.ActiveList.ID}}">{{t .Lang "shop.exit_mode"}}</a>
+    {{else}}
+      {{if gt .ActiveList.ID 1}}<button type="button" class="btn btn-danger" data-action="shop-delete-list" data-list-id="{{.ActiveList.ID}}" data-confirm="{{t .Lang "shop.delete_list_confirm"}}" aria-label="{{t .Lang "shop.delete_list"}}">{{template "icon" "trash"}}<span class="long-label">{{t .Lang "shop.delete_list"}}</span></button>{{end}}
+      <button class="btn" type="button" command="show-modal" commandfor="new-list">{{template "icon" "plus"}}{{t .Lang "shop.new_list"}}</button>
+      <a class="btn btn-primary" href="{{.BasePath}}/shopping/{{.ActiveList.ID}}?mode=shop">{{template "icon" "cart"}}{{t .Lang "shop.enter_mode"}}</a>
+    {{end}}
+  </div>
+</header>
+{{if gt (len .ShoppingLists) 1}}
+<nav class="filter-tabs tabs" aria-label="{{t .Lang "nav.shopping"}}">
+  {{range .ShoppingLists}}
+  <a {{if eq .ID $.ActiveList.ID}}aria-current="page"{{end}} href="{{$.BasePath}}/shopping/{{.ID}}{{if $.ShopMode}}?mode=shop{{end}}"><span>{{.Name}}</span> <strong>{{.ItemCount}}</strong></a>
+  {{end}}
+</nav>
+{{end}}
+<div id="offline-banner" class="card row-between" hidden>
+  <span role="status"></span>
+  <button type="button" class="btn" id="retry-sync" hidden>{{t .Lang "shop.retry"}}</button>
+</div>
+
+<div class="shopping-layout">
+  <section class="shop-add" id="add-item">
+    <form id="shop-entry" class="stack" data-list-id="{{.ActiveList.ID}}">
+      <div class="entry-line">
+        <div class="field">
+          <label class="visually-hidden" for="shop-query">{{t .Lang "shop.type"}}</label>
+          <select hidden id="shop-product" aria-label="{{t .Lang "common.product"}}">
+            <option value=""></option>
+            {{range .Products}}<option value="{{.ID}}" data-art="{{foodArt .Name}}" data-unit="{{index $.ShopUnits .QUIDPurchase}}">{{.Name}}</option>{{end}}
+          </select>
+          <input type="text" id="shop-query" autocomplete="off" placeholder="{{t .Lang "shop.search"}}" required enterkeyhint="done" role="combobox" aria-controls="shop-suggestions" aria-expanded="false" aria-autocomplete="list" aria-describedby="shop-hint">
+          <div class="suggestions" id="shop-suggestions" role="listbox" aria-label="{{t .Lang "shop.suggestions"}}" hidden></div>
+        </div>
+        <button type="submit" class="btn btn-primary">{{template "icon" "plus"}}{{t .Lang "common.add"}}</button>
+      </div>
+      <span class="muted" id="shop-hint" role="status"></span>
+      <details>
+        <summary>{{t .Lang "shop.more"}}</summary>
+        <div class="row entry-details">
+          <div class="field"><label for="shop-quantity">{{t .Lang "common.amount"}} <span id="shop-unit"></span></label><input id="shop-quantity" type="number" step="any" min="0.0001" value="1" inputmode="decimal" required></div>
+          <div class="field"><label for="shop-note">{{t .Lang "shop.note_short"}}</label><input type="text" id="shop-note" autocomplete="off"></div>
+        </div>
+      </details>
+      <div class="form-error" id="shop-error" role="alert" hidden></div>
+    </form>
+  </section>
+  <section class="checklist" aria-label="{{.ActiveList.Name}}">
+    <div class="list-top stack">
+      <div class="row-between">
+        <h2>{{t .Lang "shop.progress"}} <span class="count" id="shop-total" aria-live="polite" aria-atomic="true">{{.ActiveList.DoneCount}} / {{len .Items}}</span></h2>
+        {{if not .ShopMode}}<button type="button" class="text-btn" data-action="shop-add-missing" data-list-id="{{.ActiveList.ID}}">{{template "icon" "plus"}}{{t .Lang "shop.add_low_stock"}}</button>{{end}}
+      </div>
+      <progress id="shop-progress" aria-label="{{t .Lang "shop.progress"}}" value="0" max="1"></progress>
+    </div>
+    <div id="shop-items" data-other="{{t .Lang "shop.aisle_other"}}" data-done="{{t .Lang "shop.checked_section"}}">
+    {{range .ItemGroups}}{{$grp := .}}
+      {{if .Heading}}<h3 class="aisle-head">{{.Heading}}</h3>{{end}}
+      {{range .Items}}
+      <div class="shop-row {{if .Done}}is-done{{end}}" data-group="{{.GroupName}}" data-amount="{{fmtNum .Amount}}" data-note="{{.Note}}" data-unit="{{.UnitName}}" data-product-name="{{.ProductName}}">
+        <label>
+          <input class="shop-check" {{if .ProductID}}data-product="true"{{end}} type="checkbox" {{if .Done}}checked{{end}} data-list-id="{{$.ActiveList.ID}}" data-item-id="{{.ID}}">
+          <i class="art {{if .ProductName}}{{foodArt .ProductName}}{{else}}{{foodArt .Note}}{{end}}" aria-hidden="true"></i>
+          <span class="shop-desc">
+            <strong>{{if .ProductName}}{{.ProductName}}{{else}}{{.Note}}{{end}}</strong>
+            <small>{{if or .ProductID (ne .Amount 1.0)}}{{fmtNum .Amount}} {{.UnitName}}{{end}}{{if .GroupName}}<span class="group-name" {{if and $grp.Heading (not $grp.IsDone)}}hidden{{end}}>{{if or .ProductID (ne .Amount 1.0)}} · {{end}}{{.GroupName}}</span>{{end}}</small>
+            {{if and .ProductName .Note}}<small>{{.Note}}</small>{{end}}
+          </span>
+        </label>
+        <button type="button" class="icon-btn shop-edit" aria-label="{{t $.Lang "common.edit"}} {{if .ProductName}}{{.ProductName}}{{else}}{{.Note}}{{end}}" command="show-modal" commandfor="edit-item">{{template "icon" "edit"}}</button>
+      </div>
+      {{end}}
+    {{else}}
+    <div class="empty"><i class="art bag" aria-hidden="true"></i><h3>{{t .Lang "shop.empty"}}</h3>{{if not .ShopMode}}<p class="muted">{{t .Lang "shop.start"}}</p>{{end}}</div>
+    {{end}}
+    </div>
+    <div class="shop-bottom row-between" hidden>
+      <p class="hint" id="notes-hint" hidden>{{t .Lang "js.freeform"}}</p>
+      <button type="button" class="btn" data-action="shop-clear-done" data-confirm="{{t .Lang "shop.clear_confirm"}}" data-list-id="{{.ActiveList.ID}}">{{t .Lang "shop.clear_checked"}}</button>
+      <button type="button" class="btn btn-primary" data-action="shop-purchase-checked" data-list-id="{{.ActiveList.ID}}">{{template "icon" "check"}}{{t .Lang "shop.stock_checked"}}</button>
+    </div>
+  </section>
+</div>
+
+<dialog id="edit-item" closedby="any" aria-labelledby="edit-item-title">
+  <div class="dialog-head"><h1 id="edit-item-title" tabindex="-1" autofocus>{{t .Lang "shop.edit"}}</h1><button class="icon-btn" command="close" commandfor="edit-item" type="button" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <form class="stack" id="shop-edit-form">
+    <div class="field"><label for="edit-note"><span id="edit-label" data-product="{{t .Lang "shop.note_short"}}" data-text="{{t .Lang "shop.note"}}"></span></label><input id="edit-note" autocomplete="off"></div>
+    <div class="field"><label for="edit-amount">{{t .Lang "common.amount"}} <span id="edit-unit"></span></label><input id="edit-amount" type="number" min="0.0001" step="any" inputmode="decimal" required></div>
+    <div class="row-between">
+      <button type="button" class="btn btn-danger" data-confirm="{{t .Lang "shop.remove_confirm"}}" id="shop-delete">{{template "icon" "trash"}}{{t .Lang "shop.delete"}}</button>
+      <button class="btn btn-primary" type="submit">{{t .Lang "common.save"}}</button>
+    </div>
+    <div class="form-error" role="alert" hidden></div>
+  </form>
+</dialog>
+
+<dialog id="new-list" closedby="any" aria-labelledby="new-list-title">
+  <div class="dialog-head"><h1 id="new-list-title" tabindex="-1" autofocus>{{t .Lang "shop.new_list"}}</h1><button class="icon-btn" command="close" commandfor="new-list" type="button" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <form class="stack" data-api-form="POST /api/v1/shopping-lists" data-redirect="/shopping/{id}">
+    <div class="field"><label for="list-name">{{t .Lang "shop.list_name"}}</label><input id="list-name" name="name" required></div>
+    <div class="row form-actions">
+      <button type="button" class="btn" command="close" commandfor="new-list">{{t .Lang "common.cancel"}}</button>
+      <button class="btn btn-primary" type="submit">{{t .Lang "common.create"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}

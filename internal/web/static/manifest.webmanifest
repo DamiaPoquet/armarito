@@ -1,0 +1,10 @@
+{
+  "name": "Armarito",
+  "short_name": "Armarito",
+  "description": "Keep track of your pantry, plan weekly meals, scan barcodes, and shop offline.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fffefa",
+  "theme_color": "#136044",
+  "icons": [{"src":"/static/art/app-icon.png","sizes":"512x512","type":"image/png"}]
+}

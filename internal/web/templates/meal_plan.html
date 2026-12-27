@@ -1,0 +1,94 @@
+{{define "content"}}
+<header class="page-head plan-head">
+  <h1>{{.Title}}</h1>
+  <div class="row">
+    <button type="button" class="btn btn-primary" command="show-modal" commandfor="dlg-add-meal" data-day="{{.Summary.From.String}}">{{template "icon" "plus"}}<span class="long-label">{{t .Lang "meal.schedule_btn"}}</span><span class="short-label">{{t .Lang "common.add"}}</span></button>
+  </div>
+</header>
+
+<div class="week-bar">
+  <div class="week-nav">
+    <a class="btn" href="{{.BasePath}}/meal-plan?from={{.PrevWeek}}" aria-label="{{t .Lang "meal.prev_week"}}">{{template "icon" "prev"}}</a>
+    <strong class="num">{{shortDate .Lang .Summary.From}} – {{shortDate .Lang .Summary.To}}</strong>
+    <a class="btn" href="{{.BasePath}}/meal-plan?from={{.NextWeek}}" aria-label="{{t .Lang "meal.next_week"}}">{{template "icon" "next"}}</a>
+  </div>
+  <div class="week-summary">
+    {{if not (eq .Summary.From today)}}<a class="btn btn-sm" href="{{.BasePath}}/meal-plan">{{t .Lang "meal.today"}}</a>{{end}}
+    {{if gt .Summary.TotalCalories 0.0}}<span class="muted num">{{printf "%.0f" .Summary.TotalCalories}} {{.EnergyUnit}}</span>{{end}}
+    {{if gt .Summary.TotalCostMicros 0}}<span class="muted price">{{t .Lang "recipes.est"}} {{fmtMoney .Lang .Currency .Summary.TotalCostMicros}}</span>{{end}}
+
+  </div>
+</div>
+
+{{if .Summary.MissingIngredients}}
+<div class="meal-needs row-between">
+  {{if .Needs}}
+  <p><strong>{{t .Lang "meal.still_need"}}</strong>{{range .Needs}} · {{fmtNum .MissingAmount}} {{stockUnit $.Lang .StockUnit .MissingAmount}} {{.ProductName}}{{end}}</p>
+  <button type="button" class="btn btn-sm" data-action="meal-add-missing" data-from="{{.Summary.From.String}}" data-to="{{.Summary.To.String}}">{{template "icon" "cart"}}{{t .Lang "meal.add_missing_shop" (len .Needs)}}</button>
+  {{else}}<a href="{{.BasePath}}/shopping">{{t .Lang "meal.on_list"}}</a>{{end}}
+</div>
+{{end}}
+<section class="week" aria-label="{{.Title}}">
+  {{range .Summary.Days}}
+  <article class="day {{if eq .Day today}}is-today{{end}}">
+    <header>
+      <h2>{{weekday $.Lang .Day.Weekday}}{{if eq .Day today}} <span class="badge badge-fresh">{{t $.Lang "meal.today"}}</span>{{end}}</h2>
+      <time datetime="{{.Day.String}}">{{shortDate $.Lang .Day}}</time>
+      {{if or (gt .CaloriesTotal 0.0) (gt .MissingCount 0)}}<small class="num">{{if gt .CaloriesTotal 0.0}}{{printf "%.0f" .CaloriesTotal}} {{$.EnergyUnit}}{{end}}{{if and (gt .CaloriesTotal 0.0) (gt .MissingCount 0)}} · {{end}}{{if gt .MissingCount 0}}<span class="over">{{t $.Lang "meal.missing_count" .MissingCount}}</span>{{end}}</small>{{end}}
+    </header>
+    <div class="entries">
+      {{range .Entries}}
+      <div class="meal">
+        {{if eq .EntryType "recipe"}}<i class="art {{dishArt .RecipeName}}" aria-hidden="true"></i>
+        {{else if eq .EntryType "product"}}<i class="art {{foodArt .ProductName}}" aria-hidden="true"></i>
+        {{else}}<span class="meal-note-icon" aria-hidden="true">{{template "icon" "edit"}}</span>{{end}}
+        <div class="meal-detail">
+          <small>{{if .SectionName}}{{mealSection $.Lang .SectionName}}{{else}}{{t $.Lang "meal.default_section"}}{{end}}{{if .RecipeServings}} · {{fmtNum .RecipeServings}} {{servingUnit $.Lang .RecipeServings}}{{else if .ProductAmount}} · {{fmtNum .ProductAmount}} {{if .ProductQUID}}{{index $.UnitNames (derefInt64 .ProductQUID)}}{{else}}{{index $.UnitNames (index $.ProductUnits (derefInt64 .ProductID))}}{{end}}{{end}}</small>
+          {{if eq .EntryType "recipe"}}<a href="{{$.BasePath}}/recipes/{{derefInt64 .RecipeID}}/cook?entry={{.ID}}&amp;from={{$.Summary.From.String}}">{{.RecipeName}}</a>
+          {{else if eq .EntryType "product"}}<a href="{{$.BasePath}}/products/{{derefInt64 .ProductID}}">{{.ProductName}}</a>
+          {{end}}
+          {{if .Note}}<span>{{.Note}}</span>{{end}}
+        </div>
+        {{if .Done}}<span class="badge badge-fresh">{{t $.Lang "meal.done"}}</span>
+        {{else if ne .EntryType "note"}}<button type="button" class="btn btn-sm" title="{{t $.Lang "meal.finish_hint"}}" data-action="meal-cook" data-entry-id="{{.ID}}">{{if eq .EntryType "product"}}{{t $.Lang "meal.use_btn"}}{{else}}{{t $.Lang "meal.cook_btn"}}{{end}}</button>{{end}}
+        <button type="button" class="icon-btn" data-confirm="{{t $.Lang "meal.remove_confirm"}}" data-action="meal-delete" data-entry-id="{{.ID}}" aria-label="{{t $.Lang "meal.remove_aria"}}">{{template "icon" "trash"}}</button>
+      </div>
+      {{else}}
+      <button type="button" class="text-btn empty-day" command="show-modal" commandfor="dlg-add-meal" data-day="{{.Day.String}}">{{template "icon" "plus"}}{{t $.Lang "meal.schedule_btn"}}</button>
+      {{end}}
+    </div>
+    {{if .Entries}}<button class="icon-btn" type="button" aria-label="{{t $.Lang "meal.add_on" (shortDate $.Lang .Day)}}" command="show-modal" commandfor="dlg-add-meal" data-day="{{.Day.String}}">{{template "icon" "plus"}}</button>{{end}}
+  </article>
+  {{end}}
+</section>
+
+<dialog id="dlg-add-meal" closedby="any" aria-labelledby="dlg-am-title">
+  <div class="dialog-head"><h1 id="dlg-am-title" tabindex="-1" autofocus>{{t .Lang "meal.dlg_title"}}</h1><button type="button" class="icon-btn" command="close" commandfor="dlg-add-meal" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <form class="stack" data-api-form="POST /api/v1/meal-plan/entries" data-success-msg="{{t .Lang "meal.dlg_success"}}">
+    <div class="grid-2">
+      <div class="field"><label for="mp-day">{{t .Lang "meal.day_label"}}</label><input id="mp-day" name="day" type="date" value="{{.Summary.From.String}}" required></div>
+      <div class="field"><label for="mp-sec">{{t .Lang "meal.section_label"}}</label><select id="mp-sec" name="section_id" data-type="int">{{range .Summary.Sections}}<option value="{{.ID}}">{{mealSection $.Lang .Name}}</option>{{end}}</select></div>
+    </div>
+    <div class="field">
+      <label for="mp-type">{{t .Lang "meal.entry_type"}}</label>
+      <select id="mp-type" name="entry_type" required>
+        <option value="recipe">{{t .Lang "meal.type_recipe"}}</option>
+        <option value="product">{{t .Lang "meal.type_product"}}</option>
+        <option value="note">{{t .Lang "meal.type_note"}}</option>
+      </select>
+    </div>
+    <div class="field" data-entry-type="recipe"><label for="mp-rec">{{t .Lang "meal.recipe_label"}}</label><select id="mp-rec" name="recipe_id" data-type="int" required><option value="">{{t .Lang "meal.select_recipe"}}</option>{{range .Recipes}}<option value="{{.ID}}" data-servings="{{fmtNum .DesiredServings}}">{{.Name}}</option>{{end}}</select></div>
+    <div class="field" data-entry-type="recipe"><label for="mp-serv">{{t .Lang "meal.servings_label"}}</label><input id="mp-serv" name="recipe_servings" type="number" step="0.5" min="0.5" inputmode="decimal" value="2"></div>
+    <div class="field" data-entry-type="product" hidden><label for="mp-prod">{{t .Lang "common.product"}}</label><select id="mp-prod" name="product_id" data-type="int" required disabled>
+      <option value="">{{t .Lang "stock.choose_product"}}</option>
+      {{range .Products}}<option value="{{.ID}}" data-unit-id="{{.QUIDStock}}" data-unit="{{index $.UnitNames .QUIDStock}}">{{.Name}}</option>{{end}}
+    </select></div>
+    <div class="field" data-entry-type="product" hidden><label for="mp-amount">{{t .Lang "common.amount"}} <span id="mp-unit"></span></label><input id="mp-unit-id" type="hidden" name="product_qu_id" data-type="int" disabled><input id="mp-amount" name="product_amount" type="number" step="any" min="0.0001" inputmode="decimal" value="1" required disabled></div>
+    <div class="field"><label for="mp-note">{{t .Lang "meal.note_label"}}</label><input id="mp-note" name="note" type="text" placeholder="{{t .Lang "meal.note_ph"}}"></div>
+    <div class="row form-actions">
+      <button type="button" class="btn" command="close" commandfor="dlg-add-meal">{{t .Lang "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{t .Lang "meal.schedule_submit"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}

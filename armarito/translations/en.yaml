@@ -1,0 +1,21 @@
+configuration:
+  language:
+    name: Language
+    description: Interface language for Armarito (auto matches your browser language, or pick English / Spanish).
+  currency:
+    name: Currency
+    description: Currency code shown for grocery prices (for example, USD, EUR, or GBP).
+  energy_unit:
+    name: Energy unit
+    description: Unit used for recipe and meal plan energy totals.
+  due_soon_days:
+    name: Use-soon warning (days)
+    description: How many days before a best-before date an item is highlighted as needing to be used soon.
+  load_sample_data:
+    name: Load sample kitchen data
+    description: Adds example groceries and recipes the first time you start with an empty pantry.
+  direct_access_auth:
+    name: Direct access sign-in
+    description: Choose whether opening Armarito directly on port 8080 asks for a username and password. Opening Armarito from the Home Assistant sidebar always uses your Home Assistant sign-in automatically.
+network:
+  8080/tcp: Optional direct access for mobile browsers, calendar subscriptions, external apps, and AI assistants

@@ -1,0 +1,242 @@
+{{define "content"}}
+<div class="row-between">
+  <a href="{{path .BasePath "/"}}" class="back" data-pantry-back>{{template "icon" "prev"}}{{t .Lang "product.back_to_pantry"}}</a>
+  <button type="button" class="text-btn" command="show-modal" commandfor="dlg-edit-product">{{template "icon" "edit"}}{{t .Lang "common.edit"}}</button>
+</div>
+<header class="page-head">
+  <div class="detail-heading">
+    <i class="art {{foodArt .Details.Product.Name}}" aria-hidden="true">{{if .Details.Product.PictureFileName}}<img alt="" src="{{.BasePath}}/api/v1/media/products/{{.Details.Product.PictureFileName}}">{{end}}</i>
+    <div>
+      <h1>{{.Details.Product.Name}}</h1>
+      <div class="detail-subtitle">
+        {{if .GroupName}}<span>{{.GroupName}}</span>{{end}}
+        {{if .StockedAt}}{{if .GroupName}}·{{end}}<span>{{.StockedAt}}</span>{{end}}
+        {{if gt .Details.SpoilRatePercent 0.0}}·<span class="over">{{t .Lang "product.waste_rate"}} {{printf "%.0f%%" .Details.SpoilRatePercent}}</span>{{end}}
+      </div>
+      {{if .Details.Product.Description}}<p>{{.Details.Product.Description}}</p>{{end}}
+    </div>
+  </div>
+  <div class="row product-actions">
+    <button type="button" class="btn btn-primary" command="show-modal" commandfor="dlg-p-buy">{{template "icon" "plus"}}{{t .Lang "product.add_btn"}}</button>
+    <button type="button" class="btn" command="show-modal" commandfor="dlg-p-use" {{if le .Details.StockAmountAggregated 0.0}}disabled{{end}}>{{template "icon" "minus"}}{{t .Lang "stock.quick"}}</button>
+    <a class="btn" data-list-link href="{{.BasePath}}/shopping?product_id={{.Details.Product.ID}}" aria-label="{{t .Lang "stock.to_shop"}}">{{template "icon" "cart"}}{{t .Lang "product.add_list"}}</a>
+  </div>
+</header>
+
+{{$cost := fmtUnitCost .Lang .Currency .Details.AvgPriceMicros .Details.FactorPriceToStock .Details.PriceUnit}}
+{{$dueInfo := lotStatus .Lang .Details.NextDueDate .Details.Product.DueType .DueSoonDays today}}
+<section class="grid-stats">
+  <div class="stat-card">
+    <span class="stat-label">{{t .Lang "product.on_hand"}}</span>
+    <span class="stat-value num">{{fmtNum .Details.StockAmountAggregated}} {{stockUnit .Lang .Details.StockUnit .Details.StockAmountAggregated}}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">{{t .Lang "stock.col_next_due"}}</span>
+    <span class="stat-value">{{if .Details.NextDueDate}}<time datetime="{{.Details.NextDueDate.String}}">{{shortDate .Lang .Details.NextDueDate}}</time>{{if $dueInfo.Label}}<small class="{{$dueInfo.Tone}}">{{$dueInfo.Label}}</small>{{end}}{{else}}{{t .Lang "common.unknown"}}{{end}}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">{{t .Lang "product.unit_price"}}</span>
+    <span class="stat-value"><span class="price">{{$cost.Price}}</span>{{if $cost.Per}}<small>/ {{$cost.Per}}</small>{{end}}</span>
+  </div>
+  <div class="stat-card">
+    <span class="stat-label">{{t .Lang "product.min_stock"}}</span>
+    <span class="stat-value num">{{if gt .Details.Product.MinStockAmount 0.0}}{{fmtNum .Details.Product.MinStockAmount}} {{stockUnit .Lang .Details.StockUnit .Details.Product.MinStockAmount}}{{else}}<small>{{t .Lang "product.no_min_stock"}}</small>{{end}}</span>
+  </div>
+</section>
+
+<section class="batches">
+  <div class="row-between">
+    <h2>{{t .Lang "product.batches_caption" (len .Details.Lots)}}</h2>
+    <div class="row">
+      {{if and .Details.Lots (gt (len .Locations) 1)}}<button type="button" class="text-btn" command="show-modal" commandfor="dlg-p-transfer">{{template "icon" "transfer"}}{{t .Lang "product.move_btn"}}</button>{{end}}
+      <button type="button" class="text-btn" command="show-modal" commandfor="dlg-p-inv">{{template "icon" "edit"}}{{t .Lang "product.update_count_btn"}}</button>
+    </div>
+  </div>
+  {{range .Details.Lots}}
+  {{$st := lotStatus $.Lang .BestBeforeDate $.Details.Product.DueType $.DueSoonDays today}}
+  <details class="batch">
+    <summary>
+      <span>{{template "icon" (locationIcon .LocationName)}}{{.LocationName}}</span>
+      <strong class="num">{{fmtNum .Amount}} {{stockUnit $.Lang $.Details.StockUnit .Amount}}</strong>
+      <span>{{if .BestBeforeDate}}<time datetime="{{.BestBeforeDate.String}}">{{shortDate $.Lang .BestBeforeDate}}</time>{{if $st.Label}} <small class="{{$st.Tone}}">{{$st.Label}}</small>{{end}}{{else}}{{t $.Lang "common.unknown"}}{{end}}</span>
+      {{if .Opened}}<span class="badge badge-info">{{t $.Lang "product.status_opened"}}</span>{{else}}<span class="muted">{{t $.Lang "product.status_sealed"}}</span>{{end}}
+      {{template "icon" "down"}}
+    </summary>
+    <div class="batch-body">
+      <div class="batch-meta">
+        <span>{{t $.Lang "product.col_bought"}} · {{shortDate $.Lang .PurchasedDate}}</span>
+        {{if .OpenedDate}}<span>{{t $.Lang "product.opened"}} · {{shortDate $.Lang .OpenedDate}}</span>{{end}}
+        {{if .Note}}<span>{{.Note}}</span>{{end}}
+      </div>
+      {{if and (not .Opened) (not $.Details.Product.DisableOpen)}}
+      <button type="button" class="btn btn-sm" data-action="open-lot" data-product-id="{{$.Details.Product.ID}}" data-lot-uid="{{.LotUID}}" data-amount="{{.Amount}}" data-name="{{$.Details.Product.Name}}">{{template "icon" "jar"}}{{t $.Lang "product.open_batch"}}</button>
+      {{end}}
+    </div>
+  </details>
+  {{else}}<p class="muted">{{t .Lang "product.no_lots"}}</p>{{end}}
+</section>
+
+{{if .UsedInRecipes}}
+<section class="stack">
+  <h2>{{t .Lang "product.used_in_recipes"}}</h2>
+  <div class="related-recipes">
+    {{range .UsedInRecipes}}
+    <a class="mini-recipe" href="{{$.BasePath}}/recipes/{{.RecipeID}}/cook">
+      <i class="art {{dishArt .RecipeName}}" aria-hidden="true">{{if .PictureFileName}}<img alt="" loading="lazy" src="{{$.BasePath}}/api/v1/media/recipes/{{.PictureFileName}}">{{end}}</i>
+      <div>
+        <strong>{{.RecipeName}}</strong>
+        <small>{{if .Past}}<span class="over">{{t $.Lang "recipes.check"}} · {{.Past}}</span>{{else if .NeedFulfilled}}<span class="fresh">{{t $.Lang "recipes.cook_mode"}}</span>{{else}}<span class="over">{{t $.Lang "recipes.missing" .MissingProductsCount}}</span>{{end}}</small>
+      </div>
+      {{template "icon" "next"}}
+    </a>
+    {{end}}
+  </div>
+</section>
+{{end}}
+
+<section class="grid-2 codes">
+  <details class="card">
+    <summary>{{t .Lang "product.label_heading"}}</summary>
+    <p class="muted">{{t .Lang "product.label_desc"}}</p>
+    <div class="barcode-svg">
+      <img src="{{.BasePath}}/api/v1/labels/grocycode/p/{{.Details.Product.ID}}" alt="{{t .Lang "product.label_alt" .Details.Product.Name}}">
+    </div>
+    <div>
+      <a class="btn btn-sm" href="{{.BasePath}}/api/v1/labels/grocycode/p/{{.Details.Product.ID}}" download="label-{{.Details.Product.ID}}.svg">{{t .Lang "product.download_label"}}</a>
+    </div>
+  </details>
+
+  <details class="card">
+    <summary>{{t .Lang "product.barcodes_heading" (len .Details.Barcodes)}}</summary>
+    {{range .Details.Barcodes}}
+    <div class="barcode-row">
+      <div>
+        <span class="mono">{{.Barcode}}</span>
+        {{if .LastPriceMicros}}<small class="muted price"> · {{fmtMoney $.Lang $.Currency .LastPriceMicros}}</small>{{end}}
+      </div>
+      <button type="button" class="icon-btn icon-btn-danger" data-action="delete-barcode" data-barcode-id="{{.ID}}" data-confirm="{{t $.Lang "product.remove_barcode_conf"}}" aria-label="{{t $.Lang "product.remove_barcode"}} {{.Barcode}}">{{template "icon" "trash"}}</button>
+    </div>
+    {{else}}<p class="muted">{{t .Lang "product.no_barcodes"}}</p>{{end}}
+    <form class="row" data-api-form="POST /api/v1/products/{{.Details.Product.ID}}/barcodes" data-success-msg="{{t .Lang "product.barcode_attached"}}">
+      <input name="barcode" aria-label="{{t .Lang "product.barcode_ph"}}" required placeholder="{{t .Lang "product.barcode_ph"}}" inputmode="numeric" autocorrect="off" autocapitalize="none" spellcheck="false">
+      <button type="submit" class="btn btn-sm btn-primary">{{t .Lang "product.attach_btn"}}</button>
+    </form>
+  </details>
+</section>
+
+{{if .Activity}}
+<section class="activity-section">
+  <h2>{{t .Lang "product.recent_activity"}}</h2>
+  <ul class="activity-list" role="list">
+    {{range .Activity}}
+    <li class="activity-row is-product {{if .Undone}}is-undone{{end}}">
+      <span class="badge {{txTone .TransactionType}}">{{txType $.Lang .TransactionType}}</span>
+      <div class="activity-main">
+        <time datetime="{{.CreatedAt}}">{{ledgerTime $.Lang .CreatedAt today}}</time>
+        {{if .Note}}<small>{{.Note}}</small>{{end}}
+      </div>
+      <span class="activity-qty">{{txSign .TransactionType}}{{fmtNum (absFloat .Amount)}} {{stockUnit $.Lang $.Details.StockUnit (absFloat .Amount)}}</span>
+      <div class="activity-undo">
+        {{if .Undone}}<span class="muted">{{t $.Lang "set.undone"}}</span>
+        {{else}}<button type="button" class="btn btn-sm" data-action="undo-tx" data-tx-id="{{.TransactionID}}">{{t $.Lang "set.undo_btn"}}</button>{{end}}
+      </div>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+
+<dialog id="dlg-p-use" closedby="any" aria-labelledby="use-title">
+  <div class="dialog-head"><h1 id="use-title" tabindex="-1" autofocus>{{t .Lang "stock.use_named" .Details.Product.Name}}</h1><button class="icon-btn" type="button" command="close" commandfor="dlg-p-use" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <form class="stack" data-api-form="POST /api/v1/stock/products/{{.Details.Product.ID}}/consume" data-idempotent="true" data-success-msg="{{t .Lang "stock.dlg_use_success"}}">
+    <div class="row-between">
+      {{if eq $dueInfo.Tone "over"}}<strong class="over">{{if eq .Details.Product.DueType "expiration"}}{{t .Lang "stock.expiration"}}{{else}}{{t .Lang "stock.preferred"}}{{end}} · {{shortDate .Lang .Details.NextDueDate}}</strong>{{end}}
+      <span>{{t .Lang "stock.left"}} {{fmtNum .Details.StockAmountAggregated}} {{stockUnit .Lang .Details.StockUnit .Details.StockAmountAggregated}}</span>
+      {{if gt .Available 0.0}}<button type="button" class="text-btn" data-fill="pd-amount" data-value="{{fmtNum .Available}}">{{t .Lang "stock.all_left"}}</button>{{end}}
+    </div>
+    <div class="field">
+      <label for="pd-amount">{{t .Lang "common.amount"}} ({{.Details.ConsumeUnit.Name}})</label>
+      <input id="pd-amount" name="amount" type="number" step="any" min="0.0001" inputmode="decimal" {{if gt .Available 0.0}}max="{{fmtNum .Available}}"{{end}} {{if and (gt .Usual 0.0) (ne $dueInfo.Tone "over")}}value="{{fmtNum .Usual}}"{{end}} required>
+    </div>
+    <label class="row"><input type="checkbox" name="spoiled" data-discard="{{t .Lang "stock.spoil_btn"}}"> {{t .Lang "stock.spoil"}}</label>
+    <input type="checkbox" hidden name="exact_amount" checked>
+    <input type="checkbox" hidden name="allow_subproduct_substitution" checked>
+    <div class="row form-actions">
+      <button type="button" class="btn" command="close" commandfor="dlg-p-use">{{t .Lang "common.cancel"}}</button>
+      <button class="btn btn-primary" type="submit">{{t .Lang "stock.use_item_btn"}}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-edit-product" closedby="any" aria-labelledby="edit-product-title">
+  <div class="dialog-head"><h1 id="edit-product-title" tabindex="-1" autofocus>{{t .Lang "product.edit"}}</h1><button type="button" class="icon-btn" command="close" commandfor="dlg-edit-product" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <form class="stack" data-api-form="PATCH /api/v1/products/{{.Details.Product.ID}}" data-merge-product="{{.Details.Product.UpdatedAt}}">
+    <div class="field"><label for="ep-name">{{t .Lang "cat.name_label"}}</label><input id="ep-name" name="name" value="{{.Details.Product.Name}}" required pattern=".*\S.*"></div>
+    <div class="field"><label for="ep-loc">{{t .Lang "cat.default_location"}}</label><select id="ep-loc" name="location_id" data-type="int" required>{{range .Locations}}<option value="{{.ID}}" {{if eq .ID $.Details.Product.LocationID}}selected{{end}}>{{.Name}}</option>{{end}}</select></div>
+    <div class="field"><label for="ep-quick">{{t .Lang "product.quantity_use"}} ({{.Details.ConsumeUnit.Name}})</label><span id="ep-quick-hint" class="hint">{{t .Lang "product.usage_note"}}</span><input id="ep-quick" name="quick_consume_amount" value="{{fmtNum .Details.Product.QuickConsumeAmount}}" min="0.0001" step="any" type="number" inputmode="decimal" aria-describedby="ep-quick-hint" required></div>
+    <div class="grid-2">
+      <div class="field"><label for="ep-min">{{t .Lang "cat.min_stock"}} ({{.Details.StockUnit.Name}})</label><input id="ep-min" name="min_stock_amount" type="number" value="{{fmtNum .Details.Product.MinStockAmount}}" min="0" step="any" inputmode="decimal" required></div>
+      <div class="field"><label for="ep-days">{{t .Lang "cat.shelf_life"}}</label><span id="ep-days-hint" class="hint">{{t .Lang "product.shelf_note"}}</span><input id="ep-days" name="default_best_before_days" type="number" min="-1" value="{{.Details.Product.DefaultBestBeforeDays}}" aria-describedby="ep-days-hint" required></div>
+    </div>
+    <div class="row form-actions">
+      <button type="button" class="btn" command="close" commandfor="dlg-edit-product">{{t .Lang "common.cancel"}}</button>
+      <button class="btn btn-primary" type="submit">{{t .Lang "common.save"}}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-p-buy" closedby="any" aria-labelledby="dlg-pb-title">
+  <div class="dialog-head"><h1 id="dlg-pb-title" tabindex="-1" autofocus>{{t .Lang "product.dlg_buy_title" .Details.Product.Name}}</h1><button type="button" class="icon-btn" command="close" commandfor="dlg-p-buy" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <form class="stack" data-api-form="POST /api/v1/stock/products/{{.Details.Product.ID}}/purchase" data-idempotent="true" data-success-msg="{{t .Lang "product.dlg_buy_success"}}">
+    <div class="grid-2">
+      <div class="field"><label for="pb-amt">{{t .Lang "common.amount"}} ({{.Details.PurchaseUnit.Name}})</label><input id="pb-amt" name="amount" type="number" step="any" min="0.0001" value="1" inputmode="decimal" required></div>
+      <div class="field"><label for="pb-due">{{if eq .Details.Product.DueType "expiration"}}{{t .Lang "stock.expiration"}}{{else}}{{t .Lang "stock.preferred"}}{{end}}</label><input id="pb-due" data-days="{{if and .Details.DefaultLocation.IsFreezer .Details.Product.DefaultBestBeforeDaysAfterFreezing}}{{.Details.Product.DefaultBestBeforeDaysAfterFreezing}}{{else}}{{.Details.Product.DefaultBestBeforeDays}}{{end}}" name="best_before_date" type="date"></div>
+    </div>
+    <div class="preset-row" data-today="{{today.String}}" role="group" aria-label="{{t .Lang "stock.best_before"}}">
+      <button type="button" class="preset-btn" data-date-target="pb-due" data-date-days="3">{{t .Lang "stock.preset_3d"}}</button>
+      <button type="button" class="preset-btn" data-date-target="pb-due" data-date-days="7">{{t .Lang "stock.preset_1w"}}</button>
+      <button type="button" class="preset-btn" data-date-target="pb-due" data-date-days="14">{{t .Lang "stock.preset_2w"}}</button>
+      <button type="button" class="preset-btn" data-date-target="pb-due" data-date-days="30">{{t .Lang "stock.preset_1m"}}</button>
+      <button type="button" class="preset-btn" data-date-target="pb-due" data-date-days="">{{t .Lang "stock.preset_clear"}}</button>
+    </div>
+    <div class="field"><label for="pb-price">{{t .Lang "product.price_label"}} ({{.Currency}})</label><input id="pb-price" name="price" type="number" step="0.01" min="0" inputmode="decimal"></div>
+    <label class="row"><input type="checkbox" name="exact_amount" checked> {{t .Lang "stock.exact_amount"}}</label>
+    <div class="row form-actions">
+      <button type="button" class="btn" command="close" commandfor="dlg-p-buy">{{t .Lang "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{t .Lang "product.purchase_btn"}}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-p-transfer" closedby="any" aria-labelledby="dlg-pt-title">
+  <div class="dialog-head"><h1 id="dlg-pt-title" tabindex="-1" autofocus>{{t .Lang "product.dlg_move_title" .Details.Product.Name}}</h1><button type="button" class="icon-btn" command="close" commandfor="dlg-p-transfer" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <form class="stack" data-api-form="POST /api/v1/stock/products/{{.Details.Product.ID}}/transfer" data-idempotent="true" data-success-msg="{{t .Lang "product.dlg_move_success"}}">
+    <div class="field"><label for="pt-amt">{{t .Lang "common.amount"}} ({{.Details.StockUnit.Name}})</label><input id="pt-amt" name="amount" type="number" step="any" min="0.0001" value="1" inputmode="decimal" required></div>
+    <div class="grid-2">
+      <div class="field"><label for="pt-from">{{t .Lang "product.from_location"}}</label><select id="pt-from" data-preferred="{{if .Details.Lots}}{{(index .Details.Lots 0).LocationID}}{{end}}" name="location_from_id" data-type="int" required>{{range .Locations}}<option value="{{.ID}}">{{.Name}}{{if .IsFreezer}} {{t $.Lang "product.freezer_tag"}}{{end}}</option>{{end}}</select></div>
+      <div class="field"><label for="pt-to">{{t .Lang "product.to_location"}}</label><select id="pt-to" name="location_to_id" data-type="int" required>{{range .Locations}}<option value="{{.ID}}">{{.Name}}{{if .IsFreezer}} {{t $.Lang "product.freezer_tag"}}{{end}}</option>{{end}}</select></div>
+    </div>
+    <label class="row"><input type="checkbox" name="force_freeze"> {{t .Lang "product.override_freeze"}}</label>
+    <div class="row form-actions">
+      <button type="button" class="btn" command="close" commandfor="dlg-p-transfer">{{t .Lang "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{t .Lang "product.transfer_btn"}}</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg-p-inv" closedby="any" aria-labelledby="dlg-pi-title">
+  <div class="dialog-head"><h1 id="dlg-pi-title" tabindex="-1" autofocus>{{t .Lang "product.dlg_inv_title"}}</h1><button type="button" class="icon-btn" command="close" commandfor="dlg-p-inv" aria-label="{{t .Lang "common.close"}}">{{template "icon" "close"}}</button></div>
+  <form class="stack" data-api-form="POST /api/v1/stock/products/{{.Details.Product.ID}}/inventory" data-idempotent="true" data-success-msg="{{t .Lang "product.dlg_inv_success"}}">
+    <div class="field">
+      <label for="pi-amt">{{t .Lang "product.new_total_amount"}} ({{.Details.StockUnit.Name}})</label>
+      <span id="pi-hint" class="hint">{{t .Lang "product.currently_on_hand"}} {{fmtNum .Details.StockAmount}} {{stockUnit .Lang .Details.StockUnit .Details.StockAmount}}</span>
+      <input id="pi-amt" name="new_amount" type="number" step="any" min="0" value="{{fmtNum .Details.StockAmount}}" inputmode="decimal" aria-describedby="pi-hint" required>
+    </div>
+    <label class="row"><input type="checkbox" name="exact_amount" checked> {{t .Lang "product.exact_amount_cont"}}</label>
+    <div class="row form-actions">
+      <button type="button" class="btn" command="close" commandfor="dlg-p-inv">{{t .Lang "common.cancel"}}</button>
+      <button type="submit" class="btn btn-primary">{{t .Lang "product.save_count_btn"}}</button>
+    </div>
+  </form>
+</dialog>
+{{end}}

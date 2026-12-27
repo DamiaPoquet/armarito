@@ -1,0 +1,86 @@
+{{define "content"}}
+<div class="scan-layout">
+  <header class="page-head">
+    <div>
+      <h1>{{.Title}}</h1>
+      <p>{{t .Lang "scan.desc"}}</p>
+    </div>
+  </header>
+
+  <section class="card scan-card stack">
+    <div class="scan-modes" role="group" aria-label="{{t .Lang "scan.action_aria"}}">
+      <button type="button" class="btn" data-scan-mode="purchase" data-hint="{{t .Lang "scan.mode_add_hint"}}" aria-pressed="true">{{template "icon" "plus"}}{{t .Lang "scan.mode_add"}}</button>
+      <button type="button" class="btn" data-scan-mode="consume" data-hint="{{t .Lang "scan.mode_use_hint"}}" aria-pressed="false">{{template "icon" "minus"}}{{t .Lang "scan.mode_use"}}</button>
+      <button type="button" class="btn" data-scan-mode="open" data-hint="{{t .Lang "scan.mode_open_hint"}}" aria-pressed="false">{{template "icon" "jar"}}{{t .Lang "scan.mode_open"}}</button>
+      <button type="button" class="btn" data-scan-mode="lookup" data-hint="{{t .Lang "scan.mode_lookup_hint"}}" aria-pressed="false">{{template "icon" "search"}}{{t .Lang "scan.mode_lookup"}}</button>
+    </div>
+    <p id="scan-mode-hint" class="scan-mode-hint">{{t .Lang "scan.mode_add_hint"}}</p>
+
+    <armarito-scanner>
+      <template shadowrootmode="open">
+        <style>
+          .cam-box { background: #143329; border-radius: 14px; position: relative; overflow: hidden; color: #f1f7f3; }
+          .stage { min-height: clamp(160px, 28vh, 290px); display: grid; place-items: center; padding: 1rem; position: relative; }
+          video { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
+          svg { color: #b7d5be; width: clamp(160px, 34%, 230px); z-index: 1; }
+          .controls { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; justify-content: center; padding: .9rem 1rem; position: relative; background: #143329; }
+          button { font: inherit; font-weight: 650; min-height: 44px; padding: .5rem 1rem; border-radius: 10px; border: 0; background: #e2f2e4; color: #133c2a; cursor: pointer; }
+          button[aria-pressed=true] { background: #ffce68; color: #2b1d04; }
+          .status { font-size: .9rem; text-align: center; line-height: 1.4; }
+          .cam-box.compact {
+            background: var(--surface-2, #f3f1e9); color: var(--secondary, #35493e);
+            border: 1px solid var(--border, #dedfd6);
+            display: flex; align-items: center; gap: .9rem; padding: .85rem 1rem;
+          }
+          .cam-box.compact .stage { min-height: 0; padding: 0; flex: none; }
+          .cam-box.compact svg { width: 52px; color: var(--accent, #145b43); }
+          .cam-box.compact .controls { background: transparent; padding: 0; justify-content: flex-start; text-align: start; flex: 1; }
+          .cam-box.compact .status { text-align: start; font-size: .9rem; }
+          @media (prefers-reduced-motion: no-preference) {
+            .cam-box.live #scan-line { animation: sweep 2.2s ease-in-out infinite alternate; }
+            @keyframes sweep { from { transform: translateY(-22px); } to { transform: translateY(22px); } }
+          }
+        </style>
+        <div class="cam-box">
+          <div class="stage">
+            <video id="cam-video" playsinline muted hidden></video>
+            <svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" viewBox="0 0 220 124">
+              <path d="M4 28V12a8 8 0 0 1 8-8h16m164 0h16a8 8 0 0 1 8 8v16M4 96v16a8 8 0 0 0 8 8h16m164 0h16a8 8 0 0 0 8-8V96"/>
+              <g id="code-art">
+                <path d="M34 29v66m12-66v66m16-66v66m5-66v66m19-66v66m17-66v66m12-66v66m5-66v66m20-66v66m18-66v66m14-66v66m13-66v66"/>
+                <path stroke-width="7" d="M54 31v62m22-62v62m18-62v62m37-62v62m18-62v62m29-62v62"/>
+              </g>
+              <path id="scan-line" d="M14 62h192" stroke="#e59818"/>
+            </svg>
+          </div>
+          <div class="controls">
+            <button type="button" id="start-cam">{{t .Lang "scan.start_cam"}}</button>
+            <button type="button" id="stop-cam" hidden>{{t .Lang "scan.stop_cam"}}</button>
+            <button type="button" id="torch-btn" hidden aria-pressed="false">{{t .Lang "scan.flashlight"}}</button>
+            <span id="cam-status" role="status" class="status">{{t .Lang "scan.cam_off"}}</span>
+          </div>
+        </div>
+      </template>
+    </armarito-scanner>
+
+    <form id="scan-form" class="row">
+      <div class="field">
+        <label for="scan-code-input">{{t .Lang "scan.input_label"}}</label>
+        <span id="scan-input-hint" class="hint">{{t .Lang "scan.input_hint"}}</span>
+        <input id="scan-code-input" type="text" placeholder="{{t .Lang "scan.input_ph"}}" aria-describedby="scan-input-hint" enterkeyhint="go" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off" required>
+      </div>
+      <button type="submit" class="btn btn-primary">{{t .Lang "common.go"}}{{template "icon" "arrow"}}</button>
+    </form>
+
+    <div id="scan-result" role="status" aria-live="polite" aria-atomic="true" aria-busy="false"></div>
+  </section>
+
+  <section id="scan-history" class="scan-history" hidden>
+    <div class="row-between">
+      <h2>{{t .Lang "scan.recent"}}</h2>
+      <button type="button" class="text-btn" id="scan-clear-log">{{t .Lang "js.scan_clear"}}</button>
+    </div>
+    <ul id="scan-history-list" class="scan-history-list" role="list"></ul>
+  </section>
+</div>
+{{end}}

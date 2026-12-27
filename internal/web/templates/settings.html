@@ -1,0 +1,126 @@
+{{define "content"}}
+<header class="page-head"><h1>{{.Title}}</h1></header>
+
+<section class="grid-2 preferences">
+  <div class="card stack">
+    <h2>{{t .Lang "set.appearance"}}</h2>
+    <fieldset class="theme-group">
+      <legend>{{t .Lang "set.size"}}</legend>
+      <div class="size-options">
+        <label class="size-card">
+          <input type="radio" name="type-pref" value="normal" checked>
+          <span class="size-sample" aria-hidden="true">Aa</span>
+          <span><strong>{{t .Lang "set.normal"}}</strong><small>{{t .Lang "set.size_normal_desc"}}</small></span>
+        </label>
+        <label class="size-card is-large">
+          <input type="radio" name="type-pref" value="large">
+          <span class="size-sample" aria-hidden="true">Aa</span>
+          <span><strong>{{t .Lang "set.large"}}</strong><small>{{t .Lang "set.size_large_desc"}}</small></span>
+        </label>
+      </div>
+    </fieldset>
+
+    <fieldset class="theme-group">
+      <legend>{{t .Lang "set.theme_legend"}}</legend>
+      <div class="theme-options">
+        <label>
+          <i class="theme-example system" aria-hidden="true"></i>
+          <span class="theme-label-row">
+            <input type="radio" name="theme-pref" value="system" checked>
+            <span>{{t .Lang "set.theme_system"}}<small id="os-scheme-label">{{t .Lang "set.theme_auto"}}</small></span>
+          </span>
+        </label>
+        <label>
+          <i class="theme-example light" aria-hidden="true"></i>
+          <span class="theme-label-row">
+            <input type="radio" name="theme-pref" value="light">
+            <span>{{t .Lang "set.theme_light"}}</span>
+          </span>
+        </label>
+        <label>
+          <i class="theme-example dark" aria-hidden="true"></i>
+          <span class="theme-label-row">
+            <input type="radio" name="theme-pref" value="dark">
+            <span>{{t .Lang "set.theme_dark"}}</span>
+          </span>
+        </label>
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="card stack">
+    <h2>{{t .Lang "set.household_prefs"}}</h2>
+    <form class="stack" data-api-form="PATCH /api/v1/settings" data-strings="true" data-success-msg="{{t .Lang "set.saved_msg"}}">
+      <div class="field">
+        <label for="set-lang">{{t .Lang "set.language"}}</label>
+        <select id="set-lang" name="language">
+          <option value="auto" {{if eq .LanguagePref "auto"}}selected{{end}}>{{t .Lang "set.lang_auto"}}</option>
+          <option value="en" {{if eq .LanguagePref "en"}}selected{{end}}>{{t .Lang "set.lang_en"}}</option>
+          <option value="es" {{if eq .LanguagePref "es"}}selected{{end}}>{{t .Lang "set.lang_es"}}</option>
+        </select>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label for="set-cur">{{t .Lang "set.currency"}}</label><input id="set-cur" required name="currency" value="{{.Currency}}"></div>
+        <div class="field"><label for="set-due">{{t .Lang "set.due_soon_days"}}</label><input id="set-due" required name="stock_due_soon_days" type="number" min="1" value="{{.DueSoonDays}}"></div>
+      </div>
+      <div class="row form-actions">
+        <button type="submit" class="btn btn-primary">{{t .Lang "set.save_btn"}}</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<details class="card integrations">
+  <summary>{{t .Lang "set.keys_heading"}}</summary>
+  {{template "api-link" .}}
+  <div class="stack">
+    <p class="muted">{{t .Lang "set.keys_desc_pre"}} <code class="mono">/mcp</code> {{t .Lang "set.keys_desc_or"}} <code class="mono">/api/v1</code>.</p>
+    <form class="row new-key-form" data-api-form="POST /api/v1/api-keys" data-secret-out="new-key-box">
+      <div class="field"><label for="key-name">{{t .Lang "set.key_name"}}</label>
+        <input id="key-name" name="name" required placeholder="{{t .Lang "set.key_label_ph"}}"></div>
+      <button type="submit" class="btn btn-primary">{{t .Lang "set.create_key_btn"}}</button>
+    </form>
+    <div id="new-key-box" tabindex="-1" role="region" aria-labelledby="key-notice" class="card key-secret-box stack" hidden>
+      <div class="row-between">
+        <strong id="key-notice">{{t .Lang "set.copy_key_notice"}}</strong>
+        <button type="button" class="btn btn-sm" id="copy-new-key">{{template "icon" "copy"}}{{t .Lang "set.copy_key"}}</button>
+      </div>
+      <code class="mono"></code>
+    </div>
+    <div class="stack">
+      {{range .APIKeys}}
+      <div class="row-between key-row">
+        <div><strong>{{.Name}}</strong> <span class="mono muted">{{.KeyPrefix}}…</span></div>
+        <button type="button" class="btn btn-sm btn-danger" data-confirm="{{t $.Lang "set.revoke_confirm"}}" data-action="delete-api-key" data-key-id="{{.ID}}">{{t $.Lang "set.revoke_btn"}}</button>
+      </div>
+      {{else}}<p class="muted">{{t .Lang "set.no_keys"}}</p>{{end}}
+    </div>
+  </div>
+</details>
+
+<section class="activity-section" aria-labelledby="ledger-cap">
+  <h2 id="ledger-cap">{{t .Lang "set.activity_caption"}}</h2>
+  {{if .Ledger}}
+  <ul class="activity-list" role="list">
+    {{range .Ledger}}
+    {{$unit := index $.ProductUnits .ProductID}}
+    <li class="activity-row {{if .Undone}}is-undone{{end}}">
+      <i class="art {{foodArt .ProductName}}" aria-hidden="true"></i>
+      <div class="activity-main">
+        <a href="{{$.BasePath}}/products/{{.ProductID}}">{{.ProductName}}</a>
+        <time datetime="{{.CreatedAt}}">{{ledgerTime $.Lang .CreatedAt today}}</time>
+      </div>
+      <span class="badge {{txTone .TransactionType}}">{{txType $.Lang .TransactionType}}</span>
+      <span class="activity-qty">{{txSign .TransactionType}}{{fmtNum (absFloat .Amount)}} {{stockUnit $.Lang $unit (absFloat .Amount)}}</span>
+      <div class="activity-undo">
+        {{if .Undone}}<span class="muted">{{t $.Lang "set.undone"}}</span>
+        {{else}}<button type="button" class="btn btn-sm" data-action="undo-tx" data-tx-id="{{.TransactionID}}">{{t $.Lang "set.undo_btn"}}</button>{{end}}
+      </div>
+    </li>
+    {{end}}
+  </ul>
+  {{else}}
+  <p class="muted">{{t .Lang "set.no_activity"}}</p>
+  {{end}}
+</section>
+{{end}}

@@ -1,0 +1,25 @@
+services:
+  armarito:
+    image: ghcr.io/damiapoquet/armarito:latest
+    # Uncomment to build locally from source instead of pulling the pre-built image:
+    # build:
+    #   context: .
+    #   dockerfile: Dockerfile
+    restart: unless-stopped
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      ARMARITO_ADDR: "0.0.0.0:8080"
+      ARMARITO_DATA_DIR: "/data"
+      ARMARITO_AUTH_MODE: "local"
+      TZ: "UTC"
+    volumes:
+      - armarito_data:/data
+
+volumes:
+  armarito_data:

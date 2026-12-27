@@ -1,0 +1,36 @@
+name: Armarito
+version: "0.0.0"
+slug: armarito
+description: Keep track of your pantry, fridge, freezer, recipes, shopping lists, and meal plans.
+url: https://github.com/DamiaPoquet/armarito
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: auto
+init: false
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:fridge-outline
+panel_title: Armarito
+panel_admin: false
+watchdog: http://[HOST]:8099/api/v1/healthz
+ports:
+  8080/tcp: null
+ports_description:
+  8080/tcp: Optional direct web, API, calendar, and AI assistant access (leave blank to use Home Assistant sidebar only)
+options:
+  language: auto
+  currency: USD
+  energy_unit: kcal
+  due_soon_days: 5
+  load_sample_data: false
+  direct_access_auth: local
+schema:
+  language: list(auto|en|es)
+  currency: str
+  energy_unit: list(kcal|kJ)
+  due_soon_days: int(1,365)
+  load_sample_data: bool
+  direct_access_auth: list(local|disabled)
+image: ghcr.io/damiapoquet/armarito-ha
