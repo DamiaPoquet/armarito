@@ -1,7 +1,9 @@
 name: Armarito
-version: "0.0.0"
+version: 0.1.0
 slug: armarito
-description: Keep track of your pantry, fridge, freezer, recipes, shopping lists, and meal plans.
+description: >-
+  Keep track of your pantry, fridge, freezer, recipes, shopping lists, and meal
+  plans.
 url: https://github.com/DamiaPoquet/armarito
 arch:
   - aarch64
@@ -18,7 +20,9 @@ watchdog: http://[HOST]:8099/api/v1/healthz
 ports:
   8080/tcp: null
 ports_description:
-  8080/tcp: Optional direct web, API, calendar, and AI assistant access (leave blank to use Home Assistant sidebar only)
+  8080/tcp: >-
+    Optional direct web, API, calendar, and AI assistant access (leave blank to
+    use Home Assistant sidebar only)
 options:
   language: auto
   currency: USD
