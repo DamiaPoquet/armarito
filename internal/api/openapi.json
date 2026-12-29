@@ -2,131 +2,905 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Armarito API",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Manage your pantry stock, shopping lists, recipes, meal plan, barcodes, and kitchen calendar from external apps or scripts."
   },
-  "servers": [{ "url": "/api/v1" }],
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
   "components": {
     "securitySchemes": {
-      "bearerAuth": { "type": "http", "scheme": "bearer", "description": "Armarito access key created in Settings" },
-      "sessionCookie": { "type": "apiKey", "in": "cookie", "name": "armarito_session" }
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Armarito access key created in Settings"
+      },
+      "sessionCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "armarito_session"
+      }
     },
     "schemas": {
       "Problem": {
         "type": "object",
-        "required": ["type", "title", "status", "code"],
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
         "properties": {
-          "type": { "type": "string" },
-          "title": { "type": "string" },
-          "status": { "type": "integer" },
-          "detail": { "type": "string" },
-          "code": { "type": "string" },
-          "instance": { "type": "string" },
-          "meta": { "type": "object" }
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string"
+          },
+          "meta": {
+            "type": "object"
+          }
         }
       }
     }
   },
-  "security": [{ "bearerAuth": [] }, { "sessionCookie": [] }],
-  "paths": {
-    "/healthz": { "get": { "tags": ["System"], "summary": "Check whether the server is running and ready", "responses": { "200": { "description": "OK" } } } },
-    "/system/info": { "get": { "tags": ["System"], "summary": "Get app version, household settings, and calendar link", "responses": { "200": { "description": "System info" } } } },
-    "/events": { "get": { "tags": ["System"], "summary": "Live update stream when pantry data changes", "responses": { "200": { "description": "Event stream" } } } },
-    "/settings": {
-      "get": { "tags": ["System"], "summary": "Get household settings", "responses": { "200": { "description": "Settings" } } },
-      "patch": { "tags": ["System"], "summary": "Update household settings", "responses": { "200": { "description": "Updated settings" } } }
+  "security": [
+    {
+      "bearerAuth": []
     },
-    "/auth/setup": { "post": { "tags": ["Account"], "summary": "Create the first admin account on a fresh install", "responses": { "201": { "description": "Created" } } } },
-    "/auth/login": { "post": { "tags": ["Account"], "summary": "Sign in with username and password", "responses": { "200": { "description": "Signed in" } } } },
-    "/auth/logout": { "post": { "tags": ["Account"], "summary": "Sign out of the current session", "responses": { "204": { "description": "Signed out" } } } },
-    "/auth/me": { "get": { "tags": ["Account"], "summary": "Get the currently signed-in account", "responses": { "200": { "description": "Current user" } } } },
+    {
+      "sessionCookie": []
+    }
+  ],
+  "paths": {
+    "/healthz": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Check whether the server is running and ready",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/system/info": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Get app version, household settings, and calendar link",
+        "responses": {
+          "200": {
+            "description": "System info"
+          }
+        }
+      }
+    },
+    "/events": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Live update stream when pantry data changes",
+        "responses": {
+          "200": {
+            "description": "Event stream"
+          }
+        }
+      }
+    },
+    "/settings": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Get household settings",
+        "responses": {
+          "200": {
+            "description": "Settings"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Update household settings",
+        "responses": {
+          "200": {
+            "description": "Updated settings"
+          }
+        }
+      }
+    },
+    "/auth/setup": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Create the first admin account on a fresh install",
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Sign in with username and password",
+        "responses": {
+          "200": {
+            "description": "Signed in"
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Sign out of the current session",
+        "responses": {
+          "204": {
+            "description": "Signed out"
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Get the currently signed-in account",
+        "responses": {
+          "200": {
+            "description": "Current user"
+          }
+        }
+      }
+    },
     "/users": {
-      "get": { "tags": ["Account"], "summary": "List household accounts (admin only)", "responses": { "200": { "description": "Users" } } },
-      "post": { "tags": ["Account"], "summary": "Create a household account (admin only)", "responses": { "201": { "description": "Created" } } }
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "List household accounts (admin only)",
+        "responses": {
+          "200": {
+            "description": "Users"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Create a household account (admin only)",
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
     },
     "/api-keys": {
-      "get": { "tags": ["Account"], "summary": "List your access keys", "responses": { "200": { "description": "Keys" } } },
-      "post": { "tags": ["Account"], "summary": "Create a new access key for apps or AI assistants", "responses": { "201": { "description": "Created" } } }
+      "get": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "List your access keys",
+        "responses": {
+          "200": {
+            "description": "Keys"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Account"
+        ],
+        "summary": "Create a new access key for apps or AI assistants",
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
     },
-    "/search": { "get": { "tags": ["Catalog"], "summary": "Search products, recipes, and barcodes", "responses": { "200": { "description": "Search results" } } } },
+    "/search": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Search products, recipes, and barcodes",
+        "responses": {
+          "200": {
+            "description": "Search results"
+          }
+        }
+      }
+    },
     "/locations": {
-      "get": { "tags": ["Catalog"], "summary": "List storage locations", "responses": { "200": { "description": "Locations" } } },
-      "post": { "tags": ["Catalog"], "summary": "Create a storage location", "responses": { "201": { "description": "Created" } } }
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List storage locations",
+        "responses": {
+          "200": {
+            "description": "Locations"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create a storage location",
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
     },
     "/product-groups": {
-      "get": { "tags": ["Catalog"], "summary": "List product categories", "responses": { "200": { "description": "Categories" } } },
-      "post": { "tags": ["Catalog"], "summary": "Create a product category", "responses": { "201": { "description": "Created" } } }
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List product categories",
+        "responses": {
+          "200": {
+            "description": "Categories"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create a product category",
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
     },
     "/shopping-locations": {
-      "get": { "tags": ["Catalog"], "summary": "List stores", "responses": { "200": { "description": "Stores" } } },
-      "post": { "tags": ["Catalog"], "summary": "Create a store", "responses": { "201": { "description": "Created" } } }
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List stores",
+        "responses": {
+          "200": {
+            "description": "Stores"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create a store",
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
     },
     "/quantity-units": {
-      "get": { "tags": ["Catalog"], "summary": "List units of measure", "responses": { "200": { "description": "Units" } } },
-      "post": { "tags": ["Catalog"], "summary": "Create a unit of measure", "responses": { "201": { "description": "Created" } } }
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List units of measure",
+        "responses": {
+          "200": {
+            "description": "Units"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create a unit of measure",
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
     },
     "/unit-conversions": {
-      "get": { "tags": ["Catalog"], "summary": "List unit conversion rules", "responses": { "200": { "description": "Conversions" } } },
-      "post": { "tags": ["Catalog"], "summary": "Add a unit conversion rule", "responses": { "201": { "description": "Created" } } }
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List unit conversion rules",
+        "responses": {
+          "200": {
+            "description": "Conversions"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Add a unit conversion rule",
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
     },
     "/products": {
-      "get": { "tags": ["Catalog"], "summary": "List all products", "responses": { "200": { "description": "Products" } } },
-      "post": { "tags": ["Catalog"], "summary": "Create a new product (and optionally link a barcode in one step)", "responses": { "201": { "description": "Created" } } }
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List all products",
+        "responses": {
+          "200": {
+            "description": "Products"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create a new product (and optionally link a barcode in one step)",
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
     },
     "/products/{id}": {
-      "get": { "tags": ["Catalog"], "summary": "Get one product", "responses": { "200": { "description": "Product" } } },
-      "patch": { "tags": ["Catalog"], "summary": "Update a product", "responses": { "200": { "description": "Updated" } } },
-      "delete": { "tags": ["Catalog"], "summary": "Delete a product", "responses": { "204": { "description": "Deleted" } } }
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get one product",
+        "responses": {
+          "200": {
+            "description": "Product"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Update a product",
+        "responses": {
+          "200": {
+            "description": "Updated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Delete a product",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        }
+      }
     },
-    "/products/{id}/merge": { "post": { "tags": ["Catalog"], "summary": "Combine another product into this one", "responses": { "204": { "description": "Merged" } } } },
+    "/products/{id}/merge": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Combine another product into this one",
+        "responses": {
+          "204": {
+            "description": "Merged"
+          }
+        }
+      }
+    },
     "/products/{id}/barcodes": {
-      "get": { "tags": ["Barcodes"], "summary": "List barcodes saved for a product", "responses": { "200": { "description": "Barcodes" } } },
-      "post": { "tags": ["Barcodes"], "summary": "Link a barcode to a product", "responses": { "201": { "description": "Created" } } }
+      "get": {
+        "tags": [
+          "Barcodes"
+        ],
+        "summary": "List barcodes saved for a product",
+        "responses": {
+          "200": {
+            "description": "Barcodes"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Barcodes"
+        ],
+        "summary": "Link a barcode to a product",
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
     },
-    "/stock/overview": { "get": { "tags": ["Pantry"], "summary": "List current pantry items, quantities, and freshness", "responses": { "200": { "description": "Pantry overview" } } } },
-    "/stock/volatile": { "get": { "tags": ["Pantry"], "summary": "List items expiring soon, past date, or running low", "responses": { "200": { "description": "Items needing attention" } } } },
-    "/stock/analytics": { "get": { "tags": ["Pantry"], "summary": "Get kitchen spending, food waste, pantry valuation, price trends, and cooking statistics", "responses": { "200": { "description": "Kitchen analytics" } } } },
-    "/stock/products/{id}": { "get": { "tags": ["Pantry"], "summary": "Get full pantry details, batches, prices, and waste stats for one product", "responses": { "200": { "description": "Product details" } } } },
-    "/stock/products/{id}/purchase": { "post": { "tags": ["Pantry"], "summary": "Add newly bought items to your pantry", "responses": { "201": { "description": "Saved" } } } },
-    "/stock/products/{id}/consume": { "post": { "tags": ["Pantry"], "summary": "Remove used items (starting with opened and soonest-to-expire batches)", "responses": { "200": { "description": "Updated" } } } },
-    "/stock/products/{id}/open": { "post": { "tags": ["Pantry"], "summary": "Mark an item as opened", "responses": { "200": { "description": "Updated" } } } },
-    "/stock/products/{id}/transfer": { "post": { "tags": ["Pantry"], "summary": "Move items to another storage location (updates dates when freezing or thawing)", "responses": { "200": { "description": "Moved" } } } },
-    "/stock/products/{id}/inventory": { "post": { "tags": ["Pantry"], "summary": "Set the exact amount currently on hand", "responses": { "200": { "description": "Updated" } } } },
+    "/stock/overview": {
+      "get": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "List current pantry items, quantities, and freshness",
+        "responses": {
+          "200": {
+            "description": "Pantry overview"
+          }
+        }
+      }
+    },
+    "/stock/volatile": {
+      "get": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "List items expiring soon, past date, or running low",
+        "responses": {
+          "200": {
+            "description": "Items needing attention"
+          }
+        }
+      }
+    },
+    "/stock/analytics": {
+      "get": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "Get kitchen spending, food waste, pantry valuation, price trends, and cooking statistics",
+        "responses": {
+          "200": {
+            "description": "Kitchen analytics"
+          }
+        }
+      }
+    },
+    "/stock/products/{id}": {
+      "get": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "Get full pantry details, batches, prices, and waste stats for one product",
+        "responses": {
+          "200": {
+            "description": "Product details"
+          }
+        }
+      }
+    },
+    "/stock/products/{id}/purchase": {
+      "post": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "Add newly bought items to your pantry",
+        "responses": {
+          "201": {
+            "description": "Saved"
+          }
+        }
+      }
+    },
+    "/stock/products/{id}/consume": {
+      "post": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "Remove used items (starting with opened and soonest-to-expire batches)",
+        "responses": {
+          "200": {
+            "description": "Updated"
+          }
+        }
+      }
+    },
+    "/stock/products/{id}/open": {
+      "post": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "Mark an item as opened",
+        "responses": {
+          "200": {
+            "description": "Updated"
+          }
+        }
+      }
+    },
+    "/stock/products/{id}/transfer": {
+      "post": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "Move items to another storage location (updates dates when freezing or thawing)",
+        "responses": {
+          "200": {
+            "description": "Moved"
+          }
+        }
+      }
+    },
+    "/stock/products/{id}/inventory": {
+      "post": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "Set the exact amount currently on hand",
+        "responses": {
+          "200": {
+            "description": "Updated"
+          }
+        }
+      }
+    },
     "/stock/lots/{lotId}": {
-      "get": { "tags": ["Pantry"], "summary": "View a single pantry batch", "responses": { "200": { "description": "Batch" } } },
-      "patch": { "tags": ["Pantry"], "summary": "Edit a pantry batch", "responses": { "200": { "description": "Updated batch" } } }
+      "get": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "View a single pantry batch",
+        "responses": {
+          "200": {
+            "description": "Batch"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "Edit a pantry batch",
+        "responses": {
+          "200": {
+            "description": "Updated batch"
+          }
+        }
+      }
     },
-    "/stock/ledger": { "get": { "tags": ["Pantry"], "summary": "View recent pantry activity history", "responses": { "200": { "description": "History page" } } } },
-    "/stock/transactions/{txId}/undo": { "post": { "tags": ["Pantry"], "summary": "Undo a recent pantry action", "responses": { "200": { "description": "Undone" } } } },
-    "/stock/ledger/{entryId}/undo": { "post": { "tags": ["Pantry"], "summary": "Undo a single pantry history entry", "responses": { "200": { "description": "Undone" } } } },
-    "/barcodes/resolve/{code}": { "get": { "tags": ["Barcodes"], "summary": "Find a saved product or kitchen label by barcode", "responses": { "200": { "description": "Match result" } } } },
-    "/barcodes/lookup/{code}": { "get": { "tags": ["Barcodes"], "summary": "Look up an unknown barcode on OpenFoodFacts", "responses": { "200": { "description": "Lookup result" } } } },
-    "/labels/grocycode/{type}/{id}": { "get": { "tags": ["Barcodes"], "summary": "Generate a printable barcode label image", "responses": { "200": { "description": "Label image" } } } },
+    "/stock/ledger": {
+      "get": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "View recent pantry activity history",
+        "responses": {
+          "200": {
+            "description": "History page"
+          }
+        }
+      }
+    },
+    "/stock/transactions/{txId}/undo": {
+      "post": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "Undo a recent pantry action",
+        "responses": {
+          "200": {
+            "description": "Undone"
+          }
+        }
+      }
+    },
+    "/stock/ledger/{entryId}/undo": {
+      "post": {
+        "tags": [
+          "Pantry"
+        ],
+        "summary": "Undo a single pantry history entry",
+        "responses": {
+          "200": {
+            "description": "Undone"
+          }
+        }
+      }
+    },
+    "/barcodes/resolve/{code}": {
+      "get": {
+        "tags": [
+          "Barcodes"
+        ],
+        "summary": "Find a saved product or kitchen label by barcode",
+        "responses": {
+          "200": {
+            "description": "Match result"
+          }
+        }
+      }
+    },
+    "/barcodes/lookup/{code}": {
+      "get": {
+        "tags": [
+          "Barcodes"
+        ],
+        "summary": "Look up an unknown barcode on OpenFoodFacts",
+        "responses": {
+          "200": {
+            "description": "Lookup result"
+          }
+        }
+      }
+    },
+    "/labels/grocycode/{type}/{id}": {
+      "get": {
+        "tags": [
+          "Barcodes"
+        ],
+        "summary": "Generate a printable barcode label image",
+        "responses": {
+          "200": {
+            "description": "Label image"
+          }
+        }
+      }
+    },
     "/shopping-lists": {
-      "get": { "tags": ["Shopping"], "summary": "List your shopping lists", "responses": { "200": { "description": "Shopping lists" } } },
-      "post": { "tags": ["Shopping"], "summary": "Create a new shopping list", "responses": { "201": { "description": "Created" } } }
+      "get": {
+        "tags": [
+          "Shopping"
+        ],
+        "summary": "List your shopping lists",
+        "responses": {
+          "200": {
+            "description": "Shopping lists"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Shopping"
+        ],
+        "summary": "Create a new shopping list",
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
     },
     "/shopping-lists/{id}/items": {
-      "get": { "tags": ["Shopping"], "summary": "List items on a shopping list", "responses": { "200": { "description": "Items" } } },
-      "post": { "tags": ["Shopping"], "summary": "Add an item to a shopping list", "responses": { "201": { "description": "Added" } } }
+      "get": {
+        "tags": [
+          "Shopping"
+        ],
+        "summary": "List items on a shopping list",
+        "responses": {
+          "200": {
+            "description": "Items"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Shopping"
+        ],
+        "summary": "Add an item to a shopping list",
+        "responses": {
+          "201": {
+            "description": "Added"
+          }
+        }
+      }
     },
-    "/shopping-lists/{id}/add-missing": { "post": { "tags": ["Shopping"], "summary": "Add all low-stock items to a shopping list", "responses": { "200": { "description": "Added count" } } } },
-    "/shopping-lists/{id}/purchase-checked": { "post": { "tags": ["Shopping"], "summary": "Move all checked items from a shopping list into your pantry", "responses": { "200": { "description": "Stocked items" } } } },
+    "/shopping-lists/{id}/add-missing": {
+      "post": {
+        "tags": [
+          "Shopping"
+        ],
+        "summary": "Add all low-stock items to a shopping list",
+        "responses": {
+          "200": {
+            "description": "Added count"
+          }
+        }
+      }
+    },
+    "/shopping-lists/{id}/purchase-checked": {
+      "post": {
+        "tags": [
+          "Shopping"
+        ],
+        "summary": "Move all checked items from a shopping list into your pantry",
+        "responses": {
+          "200": {
+            "description": "Stocked items"
+          }
+        }
+      }
+    },
     "/recipes": {
-      "get": { "tags": ["Recipes"], "summary": "List all recipes", "responses": { "200": { "description": "Recipes" } } },
-      "post": { "tags": ["Recipes"], "summary": "Create a new recipe", "responses": { "201": { "description": "Created" } } }
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "List all recipes",
+        "responses": {
+          "200": {
+            "description": "Recipes"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Create a new recipe",
+        "responses": {
+          "201": {
+            "description": "Created"
+          }
+        }
+      }
     },
-    "/recipes/fulfillment": { "get": { "tags": ["Recipes"], "summary": "Check which recipes you have ingredients to cook right now", "responses": { "200": { "description": "Recipe readiness" } } } },
+    "/recipes/fulfillment": {
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Check which recipes you have ingredients to cook right now",
+        "responses": {
+          "200": {
+            "description": "Recipe readiness"
+          }
+        }
+      }
+    },
     "/recipes/{id}": {
-      "get": { "tags": ["Recipes"], "summary": "Get a recipe with ingredients, sub-recipes, and stock status", "responses": { "200": { "description": "Recipe details" } } },
-      "patch": { "tags": ["Recipes"], "summary": "Update a recipe", "responses": { "200": { "description": "Updated" } } },
-      "delete": { "tags": ["Recipes"], "summary": "Delete a recipe", "responses": { "204": { "description": "Deleted" } } }
+      "get": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Get a recipe with ingredients, sub-recipes, and stock status",
+        "responses": {
+          "200": {
+            "description": "Recipe details"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Update a recipe",
+        "responses": {
+          "200": {
+            "description": "Updated"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Delete a recipe",
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        }
+      }
     },
-    "/recipes/{id}/cook": { "post": { "tags": ["Recipes"], "summary": "Mark a recipe cooked (deducts ingredients and adds leftovers if configured)", "responses": { "200": { "description": "Cooked" } } } },
-    "/meal-plan": { "get": { "tags": ["Meal Plan"], "summary": "Get scheduled meals, nutrition, and missing ingredients for a date range", "responses": { "200": { "description": "Meal plan" } } } },
-    "/meal-plan/entries": { "post": { "tags": ["Meal Plan"], "summary": "Add a meal, item, or note to a day on the meal plan", "responses": { "201": { "description": "Scheduled" } } } },
-    "/meal-plan/entries/{id}/cook": { "post": { "tags": ["Meal Plan"], "summary": "Mark a planned meal cooked and deduct its ingredients", "responses": { "200": { "description": "Cooked" } } } },
-    "/calendar": { "get": { "tags": ["Calendar"], "summary": "List upcoming expiry dates and planned meals", "responses": { "200": { "description": "Events" } } } },
-    "/calendar/ical": { "get": { "tags": ["Calendar"], "summary": "Calendar subscription feed (.ics)", "responses": { "200": { "description": "Calendar file" } } } }
+    "/recipes/{id}/cook": {
+      "post": {
+        "tags": [
+          "Recipes"
+        ],
+        "summary": "Mark a recipe cooked (deducts ingredients and adds leftovers if configured)",
+        "responses": {
+          "200": {
+            "description": "Cooked"
+          }
+        }
+      }
+    },
+    "/meal-plan": {
+      "get": {
+        "tags": [
+          "Meal Plan"
+        ],
+        "summary": "Get scheduled meals, nutrition, and missing ingredients for a date range",
+        "responses": {
+          "200": {
+            "description": "Meal plan"
+          }
+        }
+      }
+    },
+    "/meal-plan/entries": {
+      "post": {
+        "tags": [
+          "Meal Plan"
+        ],
+        "summary": "Add a meal, item, or note to a day on the meal plan",
+        "responses": {
+          "201": {
+            "description": "Scheduled"
+          }
+        }
+      }
+    },
+    "/meal-plan/entries/{id}/cook": {
+      "post": {
+        "tags": [
+          "Meal Plan"
+        ],
+        "summary": "Mark a planned meal cooked and deduct its ingredients",
+        "responses": {
+          "200": {
+            "description": "Cooked"
+          }
+        }
+      }
+    },
+    "/calendar": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "List upcoming expiry dates and planned meals",
+        "responses": {
+          "200": {
+            "description": "Events"
+          }
+        }
+      }
+    },
+    "/calendar/ical": {
+      "get": {
+        "tags": [
+          "Calendar"
+        ],
+        "summary": "Calendar subscription feed (.ics)",
+        "responses": {
+          "200": {
+            "description": "Calendar file"
+          }
+        }
+      }
+    }
   }
 }
