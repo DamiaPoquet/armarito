@@ -18,6 +18,7 @@ func (s *Server) registerTools() {
 	ro := &ToolAnnotations{ReadOnlyHint: boolPtr(true), DestructiveHint: boolPtr(false), IdempotentHint: boolPtr(true), OpenWorldHint: boolPtr(false)}
 	roExt := &ToolAnnotations{ReadOnlyHint: boolPtr(true), DestructiveHint: boolPtr(false), IdempotentHint: boolPtr(true), OpenWorldHint: boolPtr(true)}
 	writeSafe := &ToolAnnotations{ReadOnlyHint: boolPtr(false), DestructiveHint: boolPtr(false), IdempotentHint: boolPtr(false), OpenWorldHint: boolPtr(false)}
+	writeIdempotent := &ToolAnnotations{ReadOnlyHint: boolPtr(false), DestructiveHint: boolPtr(false), IdempotentHint: boolPtr(true), OpenWorldHint: boolPtr(false)}
 	writeDestructive := &ToolAnnotations{ReadOnlyHint: boolPtr(false), DestructiveHint: boolPtr(true), IdempotentHint: boolPtr(false), OpenWorldHint: boolPtr(false)}
 
 	objSchema := func(props map[string]any, required ...string) map[string]any {
@@ -32,6 +33,7 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "search_catalog",
 		Description: "Search products, recipes, and barcodes in Armarito.",
+		Annotations: ro,
 		InputSchema: objSchema(map[string]any{
 			"query": map[string]any{"type": "string", "description": "Search keywords or barcode prefix"},
 			"limit": map[string]any{"type": "integer", "description": "Max results per category (default 20)"},
@@ -42,7 +44,6 @@ func (s *Server) registerTools() {
 			"recipes":  map[string]any{"type": "array"},
 			"barcodes": map[string]any{"type": "array"},
 		}),
-		Annotations: ro,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			Query string `json:"query"`
@@ -62,6 +63,7 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "get_stock_overview",
 		Description: "List items currently in your pantry with quantities, freshness, nearest dates, and low-stock flags.",
+		Annotations: ro,
 		InputSchema: objSchema(map[string]any{
 			"location_id":          map[string]any{"type": "integer"},
 			"product_group_id":     map[string]any{"type": "integer"},
@@ -70,7 +72,6 @@ func (s *Server) registerTools() {
 			"query":                map[string]any{"type": "string"},
 		}),
 		OutputSchema: objSchema(map[string]any{"items": map[string]any{"type": "array"}}),
-		Annotations:  ro,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			LocationID        *int64 `json:"location_id"`
@@ -99,6 +100,7 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "get_volatile_stock",
 		Description: "Return products expiring soon, overdue (best-before passed), expired (use-by passed), or below minimum stock.",
+		Annotations: ro,
 		InputSchema: objSchema(map[string]any{
 			"due_soon_days": map[string]any{"type": "integer", "description": "Lookahead days for due-soon items (default setting)"},
 		}),
@@ -108,7 +110,6 @@ func (s *Server) registerTools() {
 			"expired_products": map[string]any{"type": "array"},
 			"missing_products": map[string]any{"type": "array"},
 		}),
-		Annotations: ro,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			DueSoonDays int `json:"due_soon_days"`
@@ -126,8 +127,8 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "get_product_details",
 		Description: "Get full details for one product: current batches, barcodes, unit conversions, prices, shelf life, and waste rate.",
-		InputSchema: objSchema(map[string]any{"product_id": map[string]any{"type": "integer"}}, "product_id"),
 		Annotations: ro,
+		InputSchema: objSchema(map[string]any{"product_id": map[string]any{"type": "integer"}}, "product_id"),
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			ProductID int64 `json:"product_id"`
@@ -147,11 +148,11 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "resolve_barcode",
 		Description: "Look up a scanned barcode or kitchen label locally, with an optional fallback search on OpenFoodFacts.",
+		Annotations: roExt,
 		InputSchema: objSchema(map[string]any{
 			"code":            map[string]any{"type": "string"},
 			"lookup_external": map[string]any{"type": "boolean", "description": "Query OpenFoodFacts if not found locally"},
 		}, "code"),
-		Annotations: roExt,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			Code           string `json:"code"`
@@ -177,8 +178,8 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "list_shopping_lists",
 		Description: "List all household shopping lists with item counts.",
-		InputSchema: objSchema(map[string]any{}),
 		Annotations: ro,
+		InputSchema: objSchema(map[string]any{}),
 	}, func(ctx context.Context, _ json.RawMessage) (CallToolResult, error) {
 		lists, err := s.app.Shopping.ListShoppingLists(ctx)
 		if err != nil {
@@ -191,8 +192,8 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "get_shopping_list",
 		Description: "Get all items on a shopping list (defaults to list 1).",
-		InputSchema: objSchema(map[string]any{"shopping_list_id": map[string]any{"type": "integer"}}),
 		Annotations: ro,
+		InputSchema: objSchema(map[string]any{"shopping_list_id": map[string]any{"type": "integer"}}),
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			ShoppingListID int64 `json:"shopping_list_id"`
@@ -216,12 +217,12 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "find_cookable_recipes",
 		Description: "Evaluate all recipes against live stock, optionally filtering to cookable/near-cookable dishes and ranking expiring ingredients first.",
+		Annotations: ro,
 		InputSchema: objSchema(map[string]any{
 			"only_fulfilled":      map[string]any{"type": "boolean"},
 			"max_missing":         map[string]any{"type": "integer"},
 			"prioritize_expiring": map[string]any{"type": "boolean"},
 		}),
-		Annotations: ro,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			OnlyFulfilled      bool  `json:"only_fulfilled"`
@@ -254,11 +255,11 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "get_recipe_details",
 		Description: "Get full recipe instructions, ingredients, nested sub-recipes, calories, cost, and stock fulfillment.",
+		Annotations: ro,
 		InputSchema: objSchema(map[string]any{
 			"recipe_id": map[string]any{"type": "integer"},
 			"servings":  map[string]any{"type": "number"},
 		}, "recipe_id"),
-		Annotations: ro,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			RecipeID int64    `json:"recipe_id"`
@@ -279,11 +280,11 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "get_meal_plan",
 		Description: "Get scheduled meals, daily calories and cost, and missing ingredients for a date range (YYYY-MM-DD).",
+		Annotations: ro,
 		InputSchema: objSchema(map[string]any{
 			"from": map[string]any{"type": "string", "description": "Start date YYYY-MM-DD (defaults to today)"},
 			"to":   map[string]any{"type": "string", "description": "End date YYYY-MM-DD (defaults to from + 6 days)"},
 		}),
-		Annotations: ro,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			From string `json:"from"`
@@ -304,11 +305,11 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "get_kitchen_calendar",
 		Description: "List upcoming stock expiration/best-before events and scheduled meals within a date window.",
+		Annotations: ro,
 		InputSchema: objSchema(map[string]any{
 			"from": map[string]any{"type": "string"},
 			"to":   map[string]any{"type": "string"},
 		}),
-		Annotations: ro,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			From string `json:"from"`
@@ -328,6 +329,7 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "purchase_stock",
 		Description: "Add purchased inventory to a product. Returns transaction_id which can be reversed via undo_stock_transaction.",
+		Annotations: writeSafe,
 		InputSchema: objSchema(map[string]any{
 			"product_id":           map[string]any{"type": "integer"},
 			"amount":               map[string]any{"type": "number"},
@@ -341,7 +343,6 @@ func (s *Server) registerTools() {
 			"exact_amount":         map[string]any{"type": "boolean"},
 			"note":                 map[string]any{"type": "string"},
 		}, "product_id", "amount"),
-		Annotations: writeSafe,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in stock.PurchaseInput
 		if err := decodeArgs(raw, &in); err != nil {
@@ -358,6 +359,7 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "consume_stock",
 		Description: "Remove used stock from a product (uses opened items and earliest dates first). Can be undone via undo_stock_transaction.",
+		Annotations: writeDestructive,
 		InputSchema: objSchema(map[string]any{
 			"product_id":                    map[string]any{"type": "integer"},
 			"amount":                        map[string]any{"type": "number"},
@@ -369,7 +371,6 @@ func (s *Server) registerTools() {
 			"exact_amount":                  map[string]any{"type": "boolean"},
 			"note":                          map[string]any{"type": "string"},
 		}, "product_id", "amount"),
-		Annotations: writeDestructive,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in stock.ConsumeInput
 		if err := decodeArgs(raw, &in); err != nil {
@@ -386,13 +387,13 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "open_stock",
 		Description: "Mark an item as opened, updating its shelf life and moving it if configured.",
+		Annotations: writeSafe,
 		InputSchema: objSchema(map[string]any{
 			"product_id":       map[string]any{"type": "integer"},
 			"amount":           map[string]any{"type": "number"},
 			"location_id":      map[string]any{"type": "integer"},
 			"specific_lot_uid": map[string]any{"type": "string"},
 		}, "product_id"),
-		Annotations: writeSafe,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in stock.OpenInput
 		if err := decodeArgs(raw, &in); err != nil {
@@ -409,6 +410,7 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "transfer_stock",
 		Description: "Transfer stock between storage locations (automatically applies freezing/thawing best-before date adjustments).",
+		Annotations: writeSafe,
 		InputSchema: objSchema(map[string]any{
 			"product_id":       map[string]any{"type": "integer"},
 			"amount":           map[string]any{"type": "number"},
@@ -416,7 +418,6 @@ func (s *Server) registerTools() {
 			"location_to_id":   map[string]any{"type": "integer"},
 			"force_freeze":     map[string]any{"type": "boolean"},
 		}, "product_id", "amount", "location_from_id", "location_to_id"),
-		Annotations: writeSafe,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in stock.TransferInput
 		if err := decodeArgs(raw, &in); err != nil {
@@ -433,6 +434,7 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "inventory_stock",
 		Description: "Update a product's stock to match an exact count on hand.",
+		Annotations: writeDestructive,
 		InputSchema: objSchema(map[string]any{
 			"product_id":       map[string]any{"type": "integer"},
 			"new_amount":       map[string]any{"type": "number"},
@@ -441,7 +443,6 @@ func (s *Server) registerTools() {
 			"exact_amount":     map[string]any{"type": "boolean"},
 			"note":             map[string]any{"type": "string"},
 		}, "product_id", "new_amount"),
-		Annotations: writeDestructive,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in stock.InventoryInput
 		if err := decodeArgs(raw, &in); err != nil {
@@ -458,8 +459,8 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "undo_stock_transaction",
 		Description: "Undo all pantry changes from a previous action using its transaction_id.",
-		InputSchema: objSchema(map[string]any{"transaction_id": map[string]any{"type": "string"}}, "transaction_id"),
 		Annotations: writeSafe,
+		InputSchema: objSchema(map[string]any{"transaction_id": map[string]any{"type": "string"}}, "transaction_id"),
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			TransactionID string `json:"transaction_id"`
@@ -478,6 +479,7 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "create_product",
 		Description: "Create a new catalog product.",
+		Annotations: writeSafe,
 		InputSchema: objSchema(map[string]any{
 			"name":                     map[string]any{"type": "string"},
 			"description":              map[string]any{"type": "string"},
@@ -491,7 +493,6 @@ func (s *Server) registerTools() {
 			"calories":                 map[string]any{"type": "number"},
 			"barcode":                  map[string]any{"type": "string", "description": "Optional EAN/UPC barcode to link right away"},
 		}, "name", "location_id", "qu_id_stock"),
-		Annotations: writeSafe,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in catalog.ProductInput
 		if err := decodeArgs(raw, &in); err != nil {
@@ -508,6 +509,7 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "add_to_shopping_list",
 		Description: "Add a product or freeform note to a shopping list (defaults to list 1).",
+		Annotations: writeSafe,
 		InputSchema: objSchema(map[string]any{
 			"shopping_list_id": map[string]any{"type": "integer"},
 			"product_id":       map[string]any{"type": "integer"},
@@ -515,7 +517,6 @@ func (s *Server) registerTools() {
 			"qu_id":            map[string]any{"type": "integer"},
 			"note":             map[string]any{"type": "string"},
 		}),
-		Annotations: writeSafe,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			ShoppingListID int64   `json:"shopping_list_id"`
@@ -540,12 +541,12 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "toggle_shopping_item",
 		Description: "Mark a shopping list item checked (done=true) or unchecked (done=false).",
+		Annotations: writeIdempotent,
 		InputSchema: objSchema(map[string]any{
 			"shopping_list_id": map[string]any{"type": "integer"},
 			"item_id":          map[string]any{"type": "integer"},
 			"done":             map[string]any{"type": "boolean"},
 		}, "item_id", "done"),
-		Annotations: writeSafe,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			ShoppingListID int64 `json:"shopping_list_id"`
@@ -566,8 +567,8 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "add_missing_to_shopping_list",
 		Description: "Auto-add all products below min_stock_amount (minus already-listed amounts) to a shopping list.",
+		Annotations: writeIdempotent,
 		InputSchema: objSchema(map[string]any{"shopping_list_id": map[string]any{"type": "integer"}}),
-		Annotations: writeSafe,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			ShoppingListID int64 `json:"shopping_list_id"`
@@ -584,6 +585,7 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "create_recipe",
 		Description: "Create a recipe along with its initial ingredients.",
+		Annotations: writeSafe,
 		InputSchema: objSchema(map[string]any{
 			"name":          map[string]any{"type": "string"},
 			"description":   map[string]any{"type": "string"},
@@ -598,7 +600,6 @@ func (s *Server) registerTools() {
 				}, "product_id", "amount"),
 			},
 		}, "name"),
-		Annotations: writeSafe,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			Name         string                    `json:"name"`
@@ -631,11 +632,11 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "cook_recipe",
 		Description: "Mark a recipe cooked: removes its ingredients from stock and adds leftover portions if configured. Returns a transaction_id for easy undo.",
+		Annotations: writeDestructive,
 		InputSchema: objSchema(map[string]any{
 			"recipe_id": map[string]any{"type": "integer"},
 			"servings":  map[string]any{"type": "number"},
 		}, "recipe_id"),
-		Annotations: writeDestructive,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			RecipeID int64    `json:"recipe_id"`
@@ -656,6 +657,7 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "schedule_meal",
 		Description: "Schedule a recipe, product, or note on the meal plan for a specific YYYY-MM-DD day.",
+		Annotations: writeSafe,
 		InputSchema: objSchema(map[string]any{
 			"day":             map[string]any{"type": "string", "description": "YYYY-MM-DD"},
 			"section_id":      map[string]any{"type": "integer"},
@@ -666,7 +668,6 @@ func (s *Server) registerTools() {
 			"product_amount":  map[string]any{"type": "number"},
 			"note":            map[string]any{"type": "string"},
 		}, "day", "entry_type"),
-		Annotations: writeSafe,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in mealplan.EntryInput
 		if err := decodeArgs(raw, &in); err != nil {
@@ -683,8 +684,8 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "remove_meal_entry",
 		Description: "Remove an entry from the meal plan.",
-		InputSchema: objSchema(map[string]any{"entry_id": map[string]any{"type": "integer"}}, "entry_id"),
 		Annotations: writeDestructive,
+		InputSchema: objSchema(map[string]any{"entry_id": map[string]any{"type": "integer"}}, "entry_id"),
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			EntryID int64 `json:"entry_id"`
@@ -702,13 +703,13 @@ func (s *Server) registerTools() {
 	s.addTool(ToolDefinition{
 		Name:        "get_kitchen_analytics",
 		Description: "Get kitchen analytics covering grocery spending, food waste, pantry valuation, at-risk stock, store and category breakdowns, price trends, and cooking frequency.",
+		Annotations: ro,
 		InputSchema: objSchema(map[string]any{
 			"period":        map[string]any{"type": "string", "enum": []string{"30d", "90d", "365d", "all"}, "description": "Preset time window (default 30d)"},
 			"from":          map[string]any{"type": "string", "description": "Optional custom start date YYYY-MM-DD"},
 			"to":            map[string]any{"type": "string", "description": "Optional custom end date YYYY-MM-DD"},
 			"due_soon_days": map[string]any{"type": "integer", "description": "Optional lookahead days for at-risk stock"},
 		}),
-		Annotations: ro,
 	}, func(ctx context.Context, raw json.RawMessage) (CallToolResult, error) {
 		var in struct {
 			Period      string `json:"period"`
