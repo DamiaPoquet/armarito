@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Armarito API",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Manage your pantry stock, shopping lists, recipes, meal plan, barcodes, and kitchen calendar from external apps or scripts."
   },
   "servers": [
